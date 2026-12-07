@@ -1,26 +1,78 @@
 'use client'
 
+import { keepPreviousData } from '@tanstack/react-query'
+
 import type { ListStudentsQuery } from '@/api/generated/models'
 import {
 	getStudentsControllerListStudentsQueryKey,
+	studentsControllerListStudents,
 	useStudentsControllerListStudents
 } from '@/api/generated/students/students'
 
+export type StudentsTab = 'current' | 'archived'
+
 // orval не генерирует query-параметры для этого эндпоинта, поэтому они
-// передаются через axios. Бэкенд отдаёт не больше 100 записей за раз —
-// таблица фильтрует и листает на клиенте.
-// Без вкладки — все, кроме архивных (как и по умолчанию на бэкенде)
-export function useStudents(tab: 'current' | 'archived' = 'current') {
+// передаются через axios.
+
+const SEARCH_LIMIT = 20
+
+/**
+ * Поиск ученика для выпадающих списков (оплата, занятие): ищет на сервере
+ * по ФИО, телефону, email и Telegram среди всех, кроме архивных.
+ */
+export function useStudentSearch(search: string) {
 	const params: ListStudentsQuery = {
-		limit: 100,
-		status: tab === 'archived' ? 'ARCHIVED' : undefined
+		search: search || undefined,
+		limit: SEARCH_LIMIT
 	}
 
 	return useStudentsControllerListStudents({
 		query: {
-			// Префикс общий: инвалидация списка обновляет обе вкладки
-			queryKey: [...getStudentsControllerListStudentsQueryKey(), tab]
+			// Префикс общий: инвалидация списка обновляет все списки учеников
+			queryKey: [
+				...getStudentsControllerListStudentsQueryKey(),
+				'search',
+				params
+			],
+			// Пока ищем, показываем предыдущие результаты
+			placeholderData: keepPreviousData
 		},
 		request: { params }
 	})
+}
+
+export type StudentsPageParams = Omit<ListStudentsQuery, 'status'> & {
+	tab: StudentsTab
+}
+
+function toQuery({ tab, ...params }: StudentsPageParams): ListStudentsQuery {
+	return {
+		...params,
+		search: params.search || undefined,
+		status: tab === 'archived' ? 'ARCHIVED' : undefined
+	}
+}
+
+export function getStudentsPageQueryKey(params: StudentsPageParams) {
+	return [
+		...getStudentsControllerListStudentsQueryKey(),
+		'page',
+		toQuery(params)
+	] as const
+}
+
+/** Одна страница таблицы учеников: листание, сортировка и поиск на сервере. */
+export function useStudentsPage(params: StudentsPageParams) {
+	return useStudentsControllerListStudents({
+		query: {
+			queryKey: getStudentsPageQueryKey(params),
+			// Пока грузится следующая страница, показываем текущую
+			placeholderData: keepPreviousData
+		},
+		request: { params: toQuery(params) }
+	})
+}
+
+export function fetchStudentsPage(params: StudentsPageParams) {
+	return studentsControllerListStudents({ params: toQuery(params) })
 }

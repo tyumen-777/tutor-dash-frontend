@@ -128,3 +128,18 @@
 		@apply font-sans;
 	}
 }
+
+/* Разовая подсветка строки таблицы (новая запись) */
+@keyframes row-flash {
+	0%,
+	40% {
+		background-color: color-mix(in oklab, var(--primary) 15%, transparent);
+	}
+	100% {
+		background-color: transparent;
+	}
+}
+
+@utility animate-row-flash {
+	animation: row-flash 3s ease-out;
+}

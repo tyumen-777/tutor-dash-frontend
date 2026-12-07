@@ -8,14 +8,6 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import {
-	Combobox,
-	ComboboxContent,
-	ComboboxEmpty,
-	ComboboxInput,
-	ComboboxItem,
-	ComboboxList
-} from '@/components/ui/combobox'
-import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -68,22 +60,19 @@ import {
 	isClosedPeriodError,
 	parseApiError
 } from '@/api/errors'
-import type { LessonResponse, TeacherResponse } from '@/api/generated/models'
+import type {
+	LessonResponse,
+	StudentResponse,
+	TeacherResponse
+} from '@/api/generated/models'
 import {
 	useIsTeacherOnly,
 	useSchoolTimezone
 } from '@/features/auth/api/use-organization-role'
 import { formatLessons } from '@/features/income/payment-options'
-import { useStudents } from '@/features/students/api/use-students'
 import { getStudentFullName } from '@/features/students/format'
+import { StudentCombobox } from '@/features/students/student-combobox'
 import { useTeachers } from '@/features/teachers/api/use-teachers'
-
-type StudentOption = {
-	value: string
-	label: string
-	lessonsLeft: number
-	teacherId: string | null
-}
 
 /**
  * Registers a held lesson: one lesson is deducted from the student and the
@@ -146,20 +135,10 @@ export function LessonFormDialog({
 		form.reset(getDefaults())
 	}, [open, form, getDefaults])
 
-	const students = useStudents()
-	const studentOptions = useMemo<StudentOption[]>(
-		() =>
-			(students.data?.items ?? [])
-				.filter(student => student.status !== 'ARCHIVED')
-				.map(student => ({
-					value: student.id,
-					label: getStudentFullName(student),
-					lessonsLeft: student.lessonsLeft,
-					teacherId: student.teacher?.isActive
-						? student.teacher.id
-						: null
-				})),
-		[students.data]
+	// Выбранный в списке ученик; после сброса формы studentId пуст,
+	// и он перестаёт считаться выбранным
+	const [pickedStudent, setPickedStudent] = useState<StudentResponse | null>(
+		null
 	)
 
 	const teachers = useTeachers('active', !ownTeacher && !isTeacherOnly)
@@ -194,9 +173,11 @@ export function LessonFormDialog({
 		control: form.control,
 		name: ['studentId', 'teacherId', 'durationMin']
 	})
-	const selectedStudent = studentOptions.find(
-		option => option.value === studentId
-	)
+	const selectedStudent =
+		pickedStudent && pickedStudent.id === studentId ? pickedStudent : null
+	const studentTeacherId = selectedStudent?.teacher?.isActive
+		? selectedStudent.teacher.id
+		: null
 	const selectedTeacher = teacherOptions.find(
 		option => option.value === teacherId
 	)
@@ -208,13 +189,13 @@ export function LessonFormDialog({
 
 	// Подставляем основного преподавателя ученика, пока его не выбрали вручную
 	useEffect(() => {
-		if (isEdit || ownTeacher || !selectedStudent?.teacherId) return
+		if (isEdit || ownTeacher || !studentTeacherId) return
 		if (form.getFieldState('teacherId').isDirty) return
 
-		form.setValue('teacherId', selectedStudent.teacherId, {
+		form.setValue('teacherId', studentTeacherId, {
 			shouldValidate: form.formState.isSubmitted
 		})
-	}, [isEdit, ownTeacher, selectedStudent, form])
+	}, [isEdit, ownTeacher, studentTeacherId, form])
 
 	function handleOpenChange(nextOpen: boolean) {
 		onOpenChange(nextOpen)
@@ -409,60 +390,23 @@ export function LessonFormDialog({
 											<FieldLabel htmlFor={field.name}>
 												Ученик
 											</FieldLabel>
-											<Combobox<StudentOption>
-												items={studentOptions}
-												value={selectedStudent ?? null}
-												onValueChange={option =>
+											<StudentCombobox
+												id={field.name}
+												value={selectedStudent}
+												onValueChange={student => {
+													setPickedStudent(student)
 													field.onChange(
-														option?.value ?? ''
+														student?.id ?? ''
 													)
-												}
-												itemToStringValue={option =>
-													option.value
-												}
-											>
-												<ComboboxInput
-													id={field.name}
-													placeholder={
-														students.isPending
-															? 'Загрузка…'
-															: 'Найти ученика'
-													}
-													aria-invalid={
-														fieldState.invalid
-													}
-													className='h-10 w-full'
-												/>
-												<ComboboxContent>
-													<ComboboxEmpty>
-														Ничего не найдено
-													</ComboboxEmpty>
-													<ComboboxList>
-														{(
-															option: StudentOption
-														) => (
-															<ComboboxItem
-																key={
-																	option.value
-																}
-																value={option}
-															>
-																<span className='flex-1'>
-																	{
-																		option.label
-																	}
-																</span>
-																<span className='text-muted-foreground text-xs tabular-nums'>
-																	{
-																		option.lessonsLeft
-																	}{' '}
-																	ост.
-																</span>
-															</ComboboxItem>
-														)}
-													</ComboboxList>
-												</ComboboxContent>
-											</Combobox>
+												}}
+												invalid={fieldState.invalid}
+												renderMeta={student => (
+													<span className='text-muted-foreground text-xs tabular-nums'>
+														{student.lessonsLeft}{' '}
+														ост.
+													</span>
+												)}
+											/>
 											{selectedStudent &&
 											!fieldState.error ? (
 												<FieldDescription

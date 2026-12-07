@@ -5,6 +5,8 @@
  * API documentation for Tutor Dash
  * OpenAPI spec version: 1.0
  */
+import type { ListStudentsQueryOrder } from './listStudentsQueryOrder'
+import type { ListStudentsQuerySort } from './listStudentsQuerySort'
 import type { ListStudentsQueryStatus } from './listStudentsQueryStatus'
 
 /**
@@ -35,4 +37,13 @@ export interface ListStudentsQuery {
 	 * @maximum 9007199254740991
 	 */
 	offset?: number
+	/** Sort field: name (last name, then first name) or lessonsLeft (remaining lessons; ties are ordered by name). */
+	sort?: ListStudentsQuerySort
+	/** Sort direction. */
+	order?: ListStudentsQueryOrder
+	/**
+	 * Return the page that contains this student: offset is moved to the start of that page and echoed back. Ignored when the student does not match the filters.
+	 * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+	 */
+	focusId?: string
 }

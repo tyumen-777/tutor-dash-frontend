@@ -27,6 +27,6 @@ export interface OrganizationSettingsResponse {
 	 * @nullable
 	 */
 	lowBalanceNotifyAt: number | null
-	/** Whether the student gets a Telegram message after each held lesson. */
+	/** Send the student a Telegram message after each held lesson with the lessons left. */
 	notifyLessonCompleted: boolean
 }

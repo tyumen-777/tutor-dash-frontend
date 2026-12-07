@@ -102,11 +102,18 @@ function getInvalidFields(error: ApiError) {
 }
 
 type StudentFormDialogProps =
-	| { student?: undefined; open?: undefined; onOpenChange?: undefined }
+	| {
+			student?: undefined
+			open?: undefined
+			onOpenChange?: undefined
+			/** Вызывается с созданным учеником после успешного добавления. */
+			onCreated?: (student: StudentResponse) => void
+	  }
 	| {
 			student: StudentResponse
 			open: boolean
 			onOpenChange: (open: boolean) => void
+			onCreated?: undefined
 	  }
 
 /**
@@ -116,7 +123,8 @@ type StudentFormDialogProps =
 export function StudentFormDialog({
 	student,
 	open: controlledOpen,
-	onOpenChange
+	onOpenChange,
+	onCreated
 }: StudentFormDialogProps) {
 	const isEdit = !!student
 	const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
@@ -274,7 +282,13 @@ export function StudentFormDialog({
 		} else {
 			createStudent.mutate(
 				{ data: toCreateStudentRequest(values) },
-				options
+				{
+					...options,
+					onSuccess: created => {
+						options.onSuccess()
+						onCreated?.(created)
+					}
+				}
 			)
 		}
 	}

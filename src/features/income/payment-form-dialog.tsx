@@ -8,14 +8,6 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import {
-	Combobox,
-	ComboboxContent,
-	ComboboxEmpty,
-	ComboboxInput,
-	ComboboxItem,
-	ComboboxList
-} from '@/components/ui/combobox'
-import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -67,13 +59,12 @@ import {
 	isClosedPeriodError,
 	parseApiError
 } from '@/api/errors'
-import type { PaymentResponse } from '@/api/generated/models'
+import type { PaymentResponse, StudentResponse } from '@/api/generated/models'
+import { useStudentsControllerGetStudent } from '@/api/generated/students/students'
 import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
-import { useStudents } from '@/features/students/api/use-students'
 import { getStudentFullName } from '@/features/students/format'
+import { StudentCombobox } from '@/features/students/student-combobox'
 import { formatDate } from '@/features/teachers/format'
-
-type StudentOption = { value: string; label: string }
 
 function NumberInput({
 	value,
@@ -142,14 +133,14 @@ export function PaymentFormDialog({
 		if (open) form.reset(defaultValues)
 	}, [open, defaultValues, form])
 
-	const students = useStudents()
-	const studentOptions = useMemo<StudentOption[]>(
-		() =>
-			(students.data?.items ?? []).map(student => ({
-				value: student.id,
-				label: getStudentFullName(student)
-			})),
-		[students.data]
+	// Ученик задан заранее (из профиля) — подгружаем только его имя
+	const fixedStudent = useStudentsControllerGetStudent(fixedStudentId ?? '', {
+		query: { enabled: !!fixedStudentId && !payment }
+	})
+	// Выбранный в списке ученик; после сброса формы studentId пуст,
+	// и он перестаёт считаться выбранным
+	const [pickedStudent, setPickedStudent] = useState<StudentResponse | null>(
+		null
 	)
 
 	const [studentId, amount, lessonsCount] = useWatch({
@@ -271,7 +262,9 @@ export function PaymentFormDialog({
 	const studentLocked = isEdit || !!fixedStudentId
 	const lockedStudentName = payment
 		? getStudentFullName(payment.student)
-		: studentOptions.find(option => option.value === fixedStudentId)?.label
+		: fixedStudent.data
+			? getStudentFullName(fixedStudent.data)
+			: undefined
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
@@ -319,56 +312,23 @@ export function PaymentFormDialog({
 												className='h-10'
 											/>
 										) : (
-											<Combobox<StudentOption>
-												items={studentOptions}
+											<StudentCombobox
+												id={field.name}
 												value={
-													studentOptions.find(
-														option =>
-															option.value ===
-															field.value
-													) ?? null
+													pickedStudent &&
+													pickedStudent.id ===
+														field.value
+														? pickedStudent
+														: null
 												}
-												onValueChange={option =>
+												onValueChange={student => {
+													setPickedStudent(student)
 													field.onChange(
-														option?.value ?? ''
+														student?.id ?? ''
 													)
-												}
-												itemToStringValue={option =>
-													option.value
-												}
-											>
-												<ComboboxInput
-													id={field.name}
-													placeholder={
-														students.isPending
-															? 'Загрузка…'
-															: 'Найти ученика'
-													}
-													aria-invalid={
-														fieldState.invalid
-													}
-													className='h-10 w-full'
-												/>
-												<ComboboxContent>
-													<ComboboxEmpty>
-														Ничего не найдено
-													</ComboboxEmpty>
-													<ComboboxList>
-														{(
-															option: StudentOption
-														) => (
-															<ComboboxItem
-																key={
-																	option.value
-																}
-																value={option}
-															>
-																{option.label}
-															</ComboboxItem>
-														)}
-													</ComboboxList>
-												</ComboboxContent>
-											</Combobox>
+												}}
+												invalid={fieldState.invalid}
+											/>
 										)}
 										{!isEdit && lastPayment ? (
 											<FieldDescription>
