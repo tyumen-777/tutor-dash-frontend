@@ -1,6 +1,6 @@
 'use client'
 
-import { Archive, ArchiveRestore, MoreHorizontal } from 'lucide-react'
+import { Archive, ArchiveRestore, MoreHorizontal, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 
@@ -15,15 +15,21 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { ArchiveStudentDialog } from './archive-student-dialog'
+import { DeleteStudentDialog } from './delete-student-dialog'
 import { StudentFormDialog } from './student-form-dialog'
 import { useRestoreStudentAction } from './use-restore-student-action'
 import type { StudentResponse } from '@/api/generated/models'
-import { useCanManageStudents } from '@/features/auth/api/use-organization-role'
+import {
+	useCanDeleteStudents,
+	useCanManageStudents
+} from '@/features/auth/api/use-organization-role'
 
 export function StudentActions({ student }: { student: StudentResponse }) {
 	const canManage = useCanManageStudents()
 	const [editOpen, setEditOpen] = useState(false)
+	const canDelete = useCanDeleteStudents()
 	const [archiveOpen, setArchiveOpen] = useState(false)
+	const [deleteOpen, setDeleteOpen] = useState(false)
 	const { restore, isPending: isRestoring } = useRestoreStudentAction()
 	const isArchived = student.status === 'ARCHIVED'
 
@@ -77,6 +83,18 @@ export function StudentActions({ student }: { student: StudentResponse }) {
 							)}
 						</>
 					) : null}
+					{canDelete ? (
+						<>
+							<DropdownMenuSeparator />
+							<DropdownMenuItem
+								variant='destructive'
+								onClick={() => setDeleteOpen(true)}
+							>
+								<Trash2 />
+								Удалить
+							</DropdownMenuItem>
+						</>
+					) : null}
 				</DropdownMenuContent>
 			</DropdownMenu>
 
@@ -93,6 +111,14 @@ export function StudentActions({ student }: { student: StudentResponse }) {
 						onOpenChange={setArchiveOpen}
 					/>
 				</>
+			) : null}
+			{canDelete ? (
+				<DeleteStudentDialog
+					student={student}
+					open={deleteOpen}
+					onOpenChange={setDeleteOpen}
+					onArchiveRequest={() => setArchiveOpen(true)}
+				/>
 			) : null}
 		</>
 	)

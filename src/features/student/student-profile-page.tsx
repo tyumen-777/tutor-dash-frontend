@@ -13,10 +13,12 @@ import {
 	Plus,
 	ReceiptText,
 	SearchX,
+	Trash2,
 	UserRound,
 	UsersRound
 } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import {
@@ -45,6 +47,7 @@ import { StudentTelegramCard } from './student-telegram-card'
 import type { StudentPreferredTime } from './types'
 import type { StudentResponse } from '@/api/generated/models'
 import {
+	useCanDeleteStudents,
 	useCanManageFinance,
 	useCanManageStudents,
 	useIsTeacherOnly,
@@ -67,6 +70,7 @@ import {
 	LESSON_STATUS_LABELS
 } from '@/features/lessons/lesson-options'
 import { ArchiveStudentDialog } from '@/features/students/archive-student-dialog'
+import { DeleteStudentDialog } from '@/features/students/delete-student-dialog'
 import {
 	STUDENT_STATUS_BADGE_VARIANTS,
 	STUDENT_STATUS_LABELS,
@@ -225,43 +229,63 @@ function ProfileHeader({ student }: { student: StudentResponse }) {
 }
 
 function StatusAction({ student }: { student: StudentResponse }) {
+	const router = useRouter()
 	const canManage = useCanManageStudents()
+	const canDelete = useCanDeleteStudents()
 	const [archiveOpen, setArchiveOpen] = useState(false)
+	const [deleteOpen, setDeleteOpen] = useState(false)
 	const { restore, isPending: isRestoring } = useRestoreStudentAction()
+	const isArchived = student.status === 'ARCHIVED'
 
 	if (!canManage) return null
 
-	if (student.status === 'ARCHIVED') {
-		return (
-			<Button
-				variant='outline'
-				size='sm'
-				className='ml-auto'
-				disabled={isRestoring}
-				onClick={() => restore(student.id)}
-			>
-				<ArchiveRestore data-icon='inline-start' />
-				Восстановить
-			</Button>
-		)
-	}
-
 	return (
-		<>
-			<Button
-				variant='outline'
-				size='sm'
-				className='ml-auto'
-				onClick={() => setArchiveOpen(true)}
-			>
-				<Archive data-icon='inline-start' />В архив
-			</Button>
+		<div className='ml-auto flex flex-wrap gap-2'>
+			{isArchived ? (
+				<Button
+					variant='outline'
+					size='sm'
+					disabled={isRestoring}
+					onClick={() => restore(student.id)}
+				>
+					<ArchiveRestore data-icon='inline-start' />
+					Восстановить
+				</Button>
+			) : (
+				<Button
+					variant='outline'
+					size='sm'
+					onClick={() => setArchiveOpen(true)}
+				>
+					<Archive data-icon='inline-start' />В архив
+				</Button>
+			)}
+			{canDelete ? (
+				<Button
+					variant='ghost'
+					size='sm'
+					className='text-destructive hover:text-destructive'
+					onClick={() => setDeleteOpen(true)}
+				>
+					<Trash2 data-icon='inline-start' />
+					Удалить
+				</Button>
+			) : null}
 			<ArchiveStudentDialog
 				student={student}
 				open={archiveOpen}
 				onOpenChange={setArchiveOpen}
 			/>
-		</>
+			{canDelete ? (
+				<DeleteStudentDialog
+					student={student}
+					open={deleteOpen}
+					onOpenChange={setDeleteOpen}
+					onArchiveRequest={() => setArchiveOpen(true)}
+					onDeleted={() => router.replace('/students')}
+				/>
+			) : null}
+		</div>
 	)
 }
 

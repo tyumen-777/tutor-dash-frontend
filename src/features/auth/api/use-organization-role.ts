@@ -58,6 +58,18 @@ export function useCanManageStudents() {
 	)
 }
 
+const STUDENT_DELETE_ROLES = ['owner', 'admin']
+
+/**
+ * Deleting a student created by mistake is limited to owners and admins;
+ * managers archive instead.
+ */
+export function useCanDeleteStudents() {
+	return useOrganizationRoles().some(role =>
+		STUDENT_DELETE_ROLES.includes(role)
+	)
+}
+
 const FINANCE_MANAGER_ROLES = ['owner', 'admin']
 
 /**

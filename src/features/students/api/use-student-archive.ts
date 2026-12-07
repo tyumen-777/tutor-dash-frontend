@@ -7,6 +7,7 @@ import {
 	getStudentsControllerGetStudentQueryKey,
 	getStudentsControllerListStudentsQueryKey,
 	useStudentsControllerArchiveStudent,
+	useStudentsControllerDeleteStudent,
 	useStudentsControllerRestoreStudent
 } from '@/api/generated/students/students'
 
@@ -40,5 +41,33 @@ export function useRestoreStudent() {
 
 	return useStudentsControllerRestoreStudent({
 		mutation: { onSettled: (_, __, { id }) => refresh(id) }
+	})
+}
+
+/**
+ * Deleting is only for students created by mistake: the server refuses (409)
+ * when the student already has lessons, packages or payments.
+ */
+export function useDeleteStudent() {
+	const queryClient = useQueryClient()
+	const refresh = useStudentStatusCache()
+
+	return useStudentsControllerDeleteStudent({
+		mutation: {
+			onSuccess: (_, { id }) => {
+				queryClient.removeQueries({
+					queryKey: getStudentsControllerGetStudentQueryKey(id)
+				})
+				return Promise.all(
+					[
+						getStudentsControllerListStudentsQueryKey(),
+						getDashboardControllerGetSummaryQueryKey()
+					].map(queryKey =>
+						queryClient.invalidateQueries({ queryKey })
+					)
+				)
+			},
+			onError: (_, { id }) => refresh(id)
+		}
 	})
 }
