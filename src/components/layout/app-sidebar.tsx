@@ -45,6 +45,7 @@ import {
 	useSidebar
 } from '@/components/ui/sidebar'
 
+import { SidebarUserLink } from './sidebar-user-link'
 import { TeacherRouteGuard } from './teacher-route-guard'
 import {
 	useCanManageSettings,
@@ -289,6 +290,11 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
 
 				<SidebarFooter className='px-3 py-3 group-data-[collapsible=icon]:px-2'>
 					<SidebarMenu>
+						<SidebarMenuItem>
+							<SidebarUserLink
+								isActive={isActiveRoute(pathname, '/profile')}
+							/>
+						</SidebarMenuItem>
 						<SidebarMenuItem>
 							<SidebarToggleButton />
 						</SidebarMenuItem>
