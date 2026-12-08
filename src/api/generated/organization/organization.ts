@@ -25,6 +25,7 @@ import { apiRequest } from '../../api-client'
 import type { BodyType, ErrorType } from '../../api-client'
 import type {
 	OrganizationSettingsResponse,
+	StaffMemberListResponse,
 	UpdateOrganizationRequest
 } from '../models'
 
@@ -324,4 +325,167 @@ export const useOrganizationControllerUpdateOrganization = <
 		getOrganizationControllerUpdateOrganizationMutationOptions(options),
 		queryClient
 	)
+}
+/**
+ * Возвращает участников активной организации с ролями и привязанной карточкой преподавателя.
+ * @summary Сотрудники школы
+ */
+export const organizationControllerListMembers = (
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<StaffMemberListResponse>(
+		{ url: `/organization/members`, method: 'GET', signal },
+		options
+	)
+}
+
+export const getOrganizationControllerListMembersQueryKey = () => {
+	return [`/organization/members`] as const
+}
+
+export const getOrganizationControllerListMembersQueryOptions = <
+	TData = Awaited<ReturnType<typeof organizationControllerListMembers>>,
+	TError = ErrorType<unknown>
+>(options?: {
+	query?: Partial<
+		UseQueryOptions<
+			Awaited<ReturnType<typeof organizationControllerListMembers>>,
+			TError,
+			TData
+		>
+	>
+	request?: SecondParameter<typeof apiRequest>
+}) => {
+	const { query: queryOptions, request: requestOptions } = options ?? {}
+
+	const queryKey =
+		queryOptions?.queryKey ?? getOrganizationControllerListMembersQueryKey()
+
+	const queryFn: QueryFunction<
+		Awaited<ReturnType<typeof organizationControllerListMembers>>
+	> = ({ signal }) =>
+		organizationControllerListMembers(requestOptions, signal)
+
+	return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+		Awaited<ReturnType<typeof organizationControllerListMembers>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrganizationControllerListMembersQueryResult = NonNullable<
+	Awaited<ReturnType<typeof organizationControllerListMembers>>
+>
+export type OrganizationControllerListMembersQueryError = ErrorType<unknown>
+
+export function useOrganizationControllerListMembers<
+	TData = Awaited<ReturnType<typeof organizationControllerListMembers>>,
+	TError = ErrorType<unknown>
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof organizationControllerListMembers>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<
+						ReturnType<typeof organizationControllerListMembers>
+					>,
+					TError,
+					Awaited<
+						ReturnType<typeof organizationControllerListMembers>
+					>
+				>,
+				'initialData'
+			>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useOrganizationControllerListMembers<
+	TData = Awaited<ReturnType<typeof organizationControllerListMembers>>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof organizationControllerListMembers>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<
+						ReturnType<typeof organizationControllerListMembers>
+					>,
+					TError,
+					Awaited<
+						ReturnType<typeof organizationControllerListMembers>
+					>
+				>,
+				'initialData'
+			>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useOrganizationControllerListMembers<
+	TData = Awaited<ReturnType<typeof organizationControllerListMembers>>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof organizationControllerListMembers>>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * @summary Сотрудники школы
+ */
+
+export function useOrganizationControllerListMembers<
+	TData = Awaited<ReturnType<typeof organizationControllerListMembers>>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof organizationControllerListMembers>>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+} {
+	const queryOptions =
+		getOrganizationControllerListMembersQueryOptions(options)
+
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+	return withQueryKey(query, queryOptions.queryKey)
 }

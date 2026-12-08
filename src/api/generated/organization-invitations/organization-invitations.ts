@@ -27,7 +27,8 @@ import type {
 	AcceptInvitationRequest,
 	CreateInvitationRequest,
 	InvitationResponse,
-	OrganizationMemberResponse
+	OrganizationMemberResponse,
+	StaffInvitationListResponse
 } from '../models'
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -168,6 +169,334 @@ export const useOrganizationInvitationsControllerCreateInvitation = <
 > => {
 	return useMutation(
 		getOrganizationInvitationsControllerCreateInvitationMutationOptions(
+			options
+		),
+		queryClient
+	)
+}
+/**
+ * Возвращает непринятые приглашения в активную организацию, включая просроченные. Приглашения в кабинет преподавателя сюда не входят.
+ * @summary Ожидающие приглашения сотрудников
+ */
+export const organizationInvitationsControllerListInvitations = (
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<StaffInvitationListResponse>(
+		{ url: `/organization/invitations`, method: 'GET', signal },
+		options
+	)
+}
+
+export const getOrganizationInvitationsControllerListInvitationsQueryKey =
+	() => {
+		return [`/organization/invitations`] as const
+	}
+
+export const getOrganizationInvitationsControllerListInvitationsQueryOptions = <
+	TData = Awaited<
+		ReturnType<typeof organizationInvitationsControllerListInvitations>
+	>,
+	TError = ErrorType<unknown>
+>(options?: {
+	query?: Partial<
+		UseQueryOptions<
+			Awaited<
+				ReturnType<
+					typeof organizationInvitationsControllerListInvitations
+				>
+			>,
+			TError,
+			TData
+		>
+	>
+	request?: SecondParameter<typeof apiRequest>
+}) => {
+	const { query: queryOptions, request: requestOptions } = options ?? {}
+
+	const queryKey =
+		queryOptions?.queryKey ??
+		getOrganizationInvitationsControllerListInvitationsQueryKey()
+
+	const queryFn: QueryFunction<
+		Awaited<
+			ReturnType<typeof organizationInvitationsControllerListInvitations>
+		>
+	> = ({ signal }) =>
+		organizationInvitationsControllerListInvitations(requestOptions, signal)
+
+	return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+		Awaited<
+			ReturnType<typeof organizationInvitationsControllerListInvitations>
+		>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrganizationInvitationsControllerListInvitationsQueryResult =
+	NonNullable<
+		Awaited<
+			ReturnType<typeof organizationInvitationsControllerListInvitations>
+		>
+	>
+export type OrganizationInvitationsControllerListInvitationsQueryError =
+	ErrorType<unknown>
+
+export function useOrganizationInvitationsControllerListInvitations<
+	TData = Awaited<
+		ReturnType<typeof organizationInvitationsControllerListInvitations>
+	>,
+	TError = ErrorType<unknown>
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<
+					ReturnType<
+						typeof organizationInvitationsControllerListInvitations
+					>
+				>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<
+						ReturnType<
+							typeof organizationInvitationsControllerListInvitations
+						>
+					>,
+					TError,
+					Awaited<
+						ReturnType<
+							typeof organizationInvitationsControllerListInvitations
+						>
+					>
+				>,
+				'initialData'
+			>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useOrganizationInvitationsControllerListInvitations<
+	TData = Awaited<
+		ReturnType<typeof organizationInvitationsControllerListInvitations>
+	>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<
+					ReturnType<
+						typeof organizationInvitationsControllerListInvitations
+					>
+				>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<
+						ReturnType<
+							typeof organizationInvitationsControllerListInvitations
+						>
+					>,
+					TError,
+					Awaited<
+						ReturnType<
+							typeof organizationInvitationsControllerListInvitations
+						>
+					>
+				>,
+				'initialData'
+			>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useOrganizationInvitationsControllerListInvitations<
+	TData = Awaited<
+		ReturnType<typeof organizationInvitationsControllerListInvitations>
+	>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<
+					ReturnType<
+						typeof organizationInvitationsControllerListInvitations
+					>
+				>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * @summary Ожидающие приглашения сотрудников
+ */
+
+export function useOrganizationInvitationsControllerListInvitations<
+	TData = Awaited<
+		ReturnType<typeof organizationInvitationsControllerListInvitations>
+	>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<
+					ReturnType<
+						typeof organizationInvitationsControllerListInvitations
+					>
+				>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+} {
+	const queryOptions =
+		getOrganizationInvitationsControllerListInvitationsQueryOptions(options)
+
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+	return withQueryKey(query, queryOptions.queryKey)
+}
+
+/**
+ * Отменяет ожидающее приглашение сотрудника: ссылка перестаёт работать.
+ * @summary Отзыв приглашения
+ */
+export const organizationInvitationsControllerRevokeInvitation = (
+	id: string,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<void>(
+		{ url: `/organization/invitations/${id}`, method: 'DELETE', signal },
+		options
+	)
+}
+
+export const getOrganizationInvitationsControllerRevokeInvitationMutationKey =
+	() => ['organizationInvitationsControllerRevokeInvitation'] as const
+
+export const getOrganizationInvitationsControllerRevokeInvitationMutationOptions =
+	<TError = ErrorType<void>, TContext = unknown>(options?: {
+		mutation?: UseMutationOptions<
+			Awaited<
+				ReturnType<
+					typeof organizationInvitationsControllerRevokeInvitation
+				>
+			>,
+			TError,
+			OrganizationInvitationsControllerRevokeInvitationMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	}): UseMutationOptions<
+		Awaited<
+			ReturnType<typeof organizationInvitationsControllerRevokeInvitation>
+		>,
+		TError,
+		OrganizationInvitationsControllerRevokeInvitationMutationVariables,
+		TContext
+	> => {
+		const mutationKey =
+			getOrganizationInvitationsControllerRevokeInvitationMutationKey()
+		const { mutation: mutationOptions, request: requestOptions } = options
+			? options.mutation &&
+				'mutationKey' in options.mutation &&
+				options.mutation.mutationKey
+				? options
+				: { ...options, mutation: { ...options.mutation, mutationKey } }
+			: { mutation: { mutationKey }, request: undefined }
+
+		const mutationFn: MutationFunction<
+			Awaited<
+				ReturnType<
+					typeof organizationInvitationsControllerRevokeInvitation
+				>
+			>,
+			OrganizationInvitationsControllerRevokeInvitationMutationVariables
+		> = props => {
+			const { id } = props ?? {}
+
+			return organizationInvitationsControllerRevokeInvitation(
+				id,
+				requestOptions
+			)
+		}
+
+		return { mutationFn, ...mutationOptions }
+	}
+
+export type OrganizationInvitationsControllerRevokeInvitationMutationResult =
+	NonNullable<
+		Awaited<
+			ReturnType<typeof organizationInvitationsControllerRevokeInvitation>
+		>
+	>
+
+export type OrganizationInvitationsControllerRevokeInvitationMutationError =
+	ErrorType<void>
+export type OrganizationInvitationsControllerRevokeInvitationMutationVariables =
+	{ id: string }
+
+/**
+ * @summary Отзыв приглашения
+ */
+export const useOrganizationInvitationsControllerRevokeInvitation = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<
+				ReturnType<
+					typeof organizationInvitationsControllerRevokeInvitation
+				>
+			>,
+			TError,
+			OrganizationInvitationsControllerRevokeInvitationMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<
+		ReturnType<typeof organizationInvitationsControllerRevokeInvitation>
+	>,
+	TError,
+	OrganizationInvitationsControllerRevokeInvitationMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getOrganizationInvitationsControllerRevokeInvitationMutationOptions(
 			options
 		),
 		queryClient

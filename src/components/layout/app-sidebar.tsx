@@ -46,7 +46,10 @@ import {
 } from '@/components/ui/sidebar'
 
 import { TeacherRouteGuard } from './teacher-route-guard'
-import { useIsTeacherOnly } from '@/features/auth/api/use-organization-role'
+import {
+	useCanManageSettings,
+	useIsTeacherOnly
+} from '@/features/auth/api/use-organization-role'
 import { LogoutButton } from '@/features/auth/components/logout-button'
 
 type NavigationLink = {
@@ -61,6 +64,8 @@ type NavigationGroup = {
 	children: {
 		title: string
 		href: string
+		// Только для владельца и администратора
+		managersOnly?: boolean
 	}[]
 }
 
@@ -85,6 +90,7 @@ const navigation: (NavigationLink | NavigationGroup)[] = [
 		children: [
 			{ title: 'Школа', href: '/settings/school' },
 			{ title: 'Компания', href: '/settings/company' },
+			{ title: 'Персонал', href: '/settings/staff', managersOnly: true },
 			{ title: 'Закрытие месяцев', href: '/settings/periods' }
 		]
 	}
@@ -119,6 +125,10 @@ function SidebarNavigationGroup({
 		isActiveRoute(pathname, child.href)
 	)
 	const [userOpen, setUserOpen] = useState(isActive)
+	const canManage = useCanManageSettings()
+	const children = item.children.filter(
+		child => canManage || !child.managersOnly
+	)
 	const open = isActive || userOpen
 
 	return (
@@ -149,7 +159,7 @@ function SidebarNavigationGroup({
 
 			<CollapsibleContent>
 				<SidebarMenuSub>
-					{item.children.map(child => (
+					{children.map(child => (
 						<SidebarMenuSubItem key={child.href}>
 							<SidebarMenuSubButton
 								isActive={isActiveRoute(pathname, child.href)}
