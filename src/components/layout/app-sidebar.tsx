@@ -276,7 +276,7 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
 					</div>
 				</SidebarHeader>
 
-				<SidebarSeparator />
+				<SidebarSeparator className='mx-0' />
 
 				<SidebarContent className='px-1 py-2 group-data-[collapsible=icon]:px-0'>
 					<SidebarGroup>
