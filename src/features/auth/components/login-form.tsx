@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isAxiosError } from 'axios'
 import { Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -141,6 +142,12 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
 							>
 								Пароль
 							</label>
+							<Link
+								href='/forgot-password'
+								className='text-sm font-medium text-[#3F624B] underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-[#7E9B88]/30 focus-visible:outline-none'
+							>
+								Забыли пароль?
+							</Link>
 						</div>
 						<div className='relative'>
 							<LockKeyhole

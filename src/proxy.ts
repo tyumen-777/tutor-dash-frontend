@@ -3,8 +3,13 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { SESSION_COOKIE_NAMES } from '@/features/auth/session-cookie'
 
 const LOGIN_PATH = '/login'
-// Приглашение открывают ещё без учётной записи
-const PUBLIC_PATHS = [LOGIN_PATH, '/invite']
+// Приглашение и сброс пароля открывают без сессии
+const PUBLIC_PATHS = [
+	LOGIN_PATH,
+	'/invite',
+	'/forgot-password',
+	'/reset-password'
+]
 
 /**
  * Optimistic auth check: redirects to the login page when there is no session
