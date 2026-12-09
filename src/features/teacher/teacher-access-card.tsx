@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import {
 	getInviteUrl,
 	useInviteTeacher,
+	useResendTeacherInvitation,
 	useRevokeTeacherAccess,
 	useTeacherAccess
 } from './api/use-teacher-access'
@@ -37,6 +38,11 @@ import type {
 	TeacherAccessResponse,
 	TeacherResponse
 } from '@/api/generated/models'
+import {
+	EmailDeliveryStatus,
+	ResendEmailButton,
+	getResendErrorMessage
+} from '@/features/invite/email-delivery'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -118,7 +124,7 @@ function InviteForm({ teacher }: { teacher: TeacherResponse }) {
 					toast.success(
 						access.status === 'active'
 							? 'Учётная запись привязана'
-							: 'Приглашение создано — отправьте ссылку учителю'
+							: 'Приглашение отправлено на почту учителя'
 					)
 				}
 			}
@@ -255,6 +261,7 @@ function AccessBody({
 }) {
 	const [revokeOpen, setRevokeOpen] = useState(false)
 	const invite = useInviteTeacher()
+	const resend = useResendTeacherInvitation()
 
 	if (access.status === 'none') {
 		if (!teacher.isActive) {
@@ -298,10 +305,35 @@ function AccessBody({
 						{dayjs(access.invitation.expiresAt)
 							.locale('ru')
 							.format('D MMMM, HH:mm')}
-						. Отправьте учителю ссылку — по ней он войдёт в кабинет.
+						. По ссылке из письма учитель войдёт в кабинет; её можно
+						скопировать и переслать самим.
 					</p>
+					<EmailDeliveryStatus
+						delivery={access.invitation.delivery}
+					/>
 					<div className='flex flex-wrap gap-2'>
 						<CopyLinkButton invitationId={access.invitation.id} />
+						{access.invitation.delivery?.status ===
+						'PENDING' ? null : (
+							<ResendEmailButton
+								isPending={resend.isPending}
+								onClick={() =>
+									resend.mutate(
+										{ id: teacher.id },
+										{
+											onSuccess: () =>
+												toast.success(
+													'Письмо поставлено в отправку'
+												),
+											onError: error =>
+												toast.error(
+													getResendErrorMessage(error)
+												)
+										}
+									)
+								}
+							/>
+						)}
 						<Button
 							type='button'
 							size='sm'
@@ -318,7 +350,7 @@ function AccessBody({
 									{
 										onSuccess: () =>
 											toast.success(
-												'Новая ссылка создана, старая больше не работает'
+												'Новое приглашение отправлено, старая ссылка больше не работает'
 											),
 										onError: error =>
 											toast.error(

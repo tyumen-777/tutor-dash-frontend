@@ -5,6 +5,7 @@
  * API documentation for Tutor Dash
  * OpenAPI spec version: 1.0
  */
+import type { EmailDelivery } from './emailDelivery'
 import type { StaffInvitationResponseInviter } from './staffInvitationResponseInviter'
 
 /**
@@ -34,4 +35,5 @@ export interface StaffInvitationResponse {
 	expired: boolean
 	/** Who created the invitation. */
 	inviter: StaffInvitationResponseInviter
+	delivery: EmailDelivery | null
 }

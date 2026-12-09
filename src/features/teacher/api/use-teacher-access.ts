@@ -7,8 +7,13 @@ import {
 	getTeacherAccessControllerGetAccessQueryKey,
 	useTeacherAccessControllerGetAccess,
 	useTeacherAccessControllerInvite,
+	useTeacherAccessControllerResend,
 	useTeacherAccessControllerRevoke
 } from '@/api/generated/teacher-access/teacher-access'
+import {
+	EMAIL_POLL_INTERVAL_MS,
+	isEmailPending
+} from '@/features/invite/email-delivery'
 
 /**
  * Whether the teacher can sign in to their personal cabinet. Only owners and
@@ -16,7 +21,14 @@ import {
  */
 export function useTeacherAccess(teacherId: string, enabled: boolean) {
 	return useTeacherAccessControllerGetAccess(teacherId, {
-		query: { enabled }
+		query: {
+			enabled,
+			// Пока письмо в очереди, обновляем его статус
+			refetchInterval: query =>
+				isEmailPending(query.state.data?.invitation?.delivery)
+					? EMAIL_POLL_INTERVAL_MS
+					: false
+		}
 	})
 }
 
@@ -34,6 +46,16 @@ export function useInviteTeacher() {
 	const setAccess = useSetAccess()
 
 	return useTeacherAccessControllerInvite({
+		mutation: {
+			onSuccess: (access, { id }) => setAccess(id, access)
+		}
+	})
+}
+
+export function useResendTeacherInvitation() {
+	const setAccess = useSetAccess()
+
+	return useTeacherAccessControllerResend({
 		mutation: {
 			onSuccess: (access, { id }) => setAccess(id, access)
 		}

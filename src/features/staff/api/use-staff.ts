@@ -6,9 +6,14 @@ import {
 	getOrganizationInvitationsControllerListInvitationsQueryKey,
 	useOrganizationInvitationsControllerCreateInvitation,
 	useOrganizationInvitationsControllerListInvitations,
+	useOrganizationInvitationsControllerResendInvitation,
 	useOrganizationInvitationsControllerRevokeInvitation
 } from '@/api/generated/organization-invitations/organization-invitations'
 import { useOrganizationControllerListMembers } from '@/api/generated/organization/organization'
+import {
+	EMAIL_POLL_INTERVAL_MS,
+	isEmailPending
+} from '@/features/invite/email-delivery'
 
 /** Members of the school. Only owners and admins may request it. */
 export function useStaffMembers(enabled: boolean) {
@@ -18,7 +23,16 @@ export function useStaffMembers(enabled: boolean) {
 /** Pending staff invitations, expired ones included. */
 export function useStaffInvitations(enabled: boolean) {
 	return useOrganizationInvitationsControllerListInvitations({
-		query: { enabled }
+		query: {
+			enabled,
+			// Пока письмо в очереди, обновляем его статус
+			refetchInterval: query =>
+				query.state.data?.some(invitation =>
+					isEmailPending(invitation.delivery)
+				)
+					? EMAIL_POLL_INTERVAL_MS
+					: false
+		}
 	})
 }
 
@@ -44,6 +58,14 @@ export function useRevokeStaffInvitation() {
 	const invalidate = useInvalidateInvitations()
 
 	return useOrganizationInvitationsControllerRevokeInvitation({
+		mutation: { onSuccess: invalidate }
+	})
+}
+
+export function useResendStaffInvitation() {
+	const invalidate = useInvalidateInvitations()
+
+	return useOrganizationInvitationsControllerResendInvitation({
 		mutation: { onSuccess: invalidate }
 	})
 }

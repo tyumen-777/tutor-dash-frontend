@@ -47,6 +47,7 @@ import {
 
 import {
 	useCreateStaffInvitation,
+	useResendStaffInvitation,
 	useRevokeStaffInvitation,
 	useStaffInvitations,
 	useStaffMembers
@@ -66,6 +67,11 @@ import {
 	getOrganizationRoleLabel,
 	parseOrganizationRoles
 } from '@/features/auth/organization-role'
+import {
+	EmailDeliveryStatus,
+	ResendEmailButton,
+	getResendErrorMessage
+} from '@/features/invite/email-delivery'
 import { getInviteUrl } from '@/features/teacher/api/use-teacher-access'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -231,11 +237,11 @@ function InviteDialog({
 						<DialogHeader>
 							<DialogTitle>Приглашение создано</DialogTitle>
 							<DialogDescription>
-								Отправьте ссылку сотруднику: по ней{' '}
-								{created.email} войдёт в школу в роли «
+								Мы отправим письмо со ссылкой на {created.email}
+								: по ней сотрудник войдёт в школу в роли «
 								{getOrganizationRoleLabel(created.role)}».
-								Ссылка действует 7 дней и работает только для
-								этой почты.
+								Ссылку можно переслать и самим — она действует 7
+								дней и работает только для этой почты.
 							</DialogDescription>
 						</DialogHeader>
 						<Input
@@ -267,8 +273,9 @@ function InviteDialog({
 						<DialogHeader>
 							<DialogTitle>Пригласить сотрудника</DialogTitle>
 							<DialogDescription>
-								Мы создадим ссылку-приглашение. Писем мы не
-								отправляем — перешлите ссылку сами.
+								Мы отправим приглашение на почту сотрудника.
+								Ссылку из него можно будет скопировать и
+								переслать самим.
 							</DialogDescription>
 						</DialogHeader>
 						<Field data-invalid={Boolean(validationError)}>
@@ -450,7 +457,7 @@ function ReinviteButton({
 					{
 						onSuccess: () =>
 							toast.success(
-								'Новое приглашение создано — скопируйте ссылку'
+								'Новое приглашение отправлено на почту'
 							),
 						onError: error =>
 							toast.error(getCreateErrorMessage(error))
@@ -460,6 +467,27 @@ function ReinviteButton({
 		>
 			Пригласить снова
 		</Button>
+	)
+}
+
+function ResendButton({ invitation }: { invitation: StaffInvitationResponse }) {
+	const resend = useResendStaffInvitation()
+
+	return (
+		<ResendEmailButton
+			isPending={resend.isPending}
+			onClick={() =>
+				resend.mutate(
+					{ id: invitation.id },
+					{
+						onSuccess: () =>
+							toast.success('Письмо поставлено в отправку'),
+						onError: error =>
+							toast.error(getResendErrorMessage(error))
+					}
+				)
+			}
+		/>
 	)
 }
 
@@ -553,7 +581,7 @@ function InvitationsCard() {
 			<CardHeader>
 				<CardTitle>Приглашения</CardTitle>
 				<CardDescription>
-					Ссылки, по которым ещё не вошли.
+					Приглашения, по которым ещё не вошли.
 				</CardDescription>
 				<CardAction>
 					<Button
@@ -600,6 +628,12 @@ function InvitationsCard() {
 											Пригласил(а){' '}
 											{invitation.inviter.name}
 										</div>
+										{invitation.expired ? null : (
+											<EmailDeliveryStatus
+												delivery={invitation.delivery}
+												className='mt-1'
+											/>
+										)}
 									</TableCell>
 									<TableCell>
 										<RoleBadges role={invitation.role} />
@@ -626,9 +660,22 @@ function InvitationsCard() {
 													invitation={invitation}
 												/>
 											) : (
-												<CopyLinkButton
-													invitationId={invitation.id}
-												/>
+												<>
+													{invitation.delivery
+														?.status ===
+													'PENDING' ? null : (
+														<ResendButton
+															invitation={
+																invitation
+															}
+														/>
+													)}
+													<CopyLinkButton
+														invitationId={
+															invitation.id
+														}
+													/>
+												</>
 											)}
 											<Button
 												type='button'

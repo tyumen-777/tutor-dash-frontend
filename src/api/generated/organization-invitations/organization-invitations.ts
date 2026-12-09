@@ -736,6 +736,126 @@ export function useOrganizationInvitationsControllerGetInvitation<
 }
 
 /**
+ * Ставит письмо с приглашением сотрудника в очередь ещё раз. Не чаще раза в минуту и 5 раз в сутки.
+ * @summary Повторная отправка письма с приглашением
+ */
+export const organizationInvitationsControllerResendInvitation = (
+	id: string,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<void>(
+		{
+			url: `/organization/invitations/${id}/resend`,
+			method: 'POST',
+			signal
+		},
+		options
+	)
+}
+
+export const getOrganizationInvitationsControllerResendInvitationMutationKey =
+	() => ['organizationInvitationsControllerResendInvitation'] as const
+
+export const getOrganizationInvitationsControllerResendInvitationMutationOptions =
+	<TError = ErrorType<void>, TContext = unknown>(options?: {
+		mutation?: UseMutationOptions<
+			Awaited<
+				ReturnType<
+					typeof organizationInvitationsControllerResendInvitation
+				>
+			>,
+			TError,
+			OrganizationInvitationsControllerResendInvitationMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	}): UseMutationOptions<
+		Awaited<
+			ReturnType<typeof organizationInvitationsControllerResendInvitation>
+		>,
+		TError,
+		OrganizationInvitationsControllerResendInvitationMutationVariables,
+		TContext
+	> => {
+		const mutationKey =
+			getOrganizationInvitationsControllerResendInvitationMutationKey()
+		const { mutation: mutationOptions, request: requestOptions } = options
+			? options.mutation &&
+				'mutationKey' in options.mutation &&
+				options.mutation.mutationKey
+				? options
+				: { ...options, mutation: { ...options.mutation, mutationKey } }
+			: { mutation: { mutationKey }, request: undefined }
+
+		const mutationFn: MutationFunction<
+			Awaited<
+				ReturnType<
+					typeof organizationInvitationsControllerResendInvitation
+				>
+			>,
+			OrganizationInvitationsControllerResendInvitationMutationVariables
+		> = props => {
+			const { id } = props ?? {}
+
+			return organizationInvitationsControllerResendInvitation(
+				id,
+				requestOptions
+			)
+		}
+
+		return { mutationFn, ...mutationOptions }
+	}
+
+export type OrganizationInvitationsControllerResendInvitationMutationResult =
+	NonNullable<
+		Awaited<
+			ReturnType<typeof organizationInvitationsControllerResendInvitation>
+		>
+	>
+
+export type OrganizationInvitationsControllerResendInvitationMutationError =
+	ErrorType<void>
+export type OrganizationInvitationsControllerResendInvitationMutationVariables =
+	{ id: string }
+
+/**
+ * @summary Повторная отправка письма с приглашением
+ */
+export const useOrganizationInvitationsControllerResendInvitation = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<
+				ReturnType<
+					typeof organizationInvitationsControllerResendInvitation
+				>
+			>,
+			TError,
+			OrganizationInvitationsControllerResendInvitationMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<
+		ReturnType<typeof organizationInvitationsControllerResendInvitation>
+	>,
+	TError,
+	OrganizationInvitationsControllerResendInvitationMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getOrganizationInvitationsControllerResendInvitationMutationOptions(
+			options
+		),
+		queryClient
+	)
+}
+/**
  * Принимает приглашение в организацию и при необходимости создает или обновляет учетную запись пользователя.
  * @summary Принятие приглашения
  */

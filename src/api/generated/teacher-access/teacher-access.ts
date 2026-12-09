@@ -414,3 +414,94 @@ export const useTeacherAccessControllerInvite = <
 		queryClient
 	)
 }
+/**
+ * Ставит письмо с действующим приглашением в очередь ещё раз. Не чаще раза в минуту и 5 раз в сутки.
+ * @summary Повторная отправка письма с приглашением учителю
+ */
+export const teacherAccessControllerResend = (
+	id: string,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<TeacherAccessResponse>(
+		{ url: `/teachers/${id}/access/resend`, method: 'POST', signal },
+		options
+	)
+}
+
+export const getTeacherAccessControllerResendMutationKey = () =>
+	['teacherAccessControllerResend'] as const
+
+export const getTeacherAccessControllerResendMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof teacherAccessControllerResend>>,
+		TError,
+		TeacherAccessControllerResendMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof teacherAccessControllerResend>>,
+	TError,
+	TeacherAccessControllerResendMutationVariables,
+	TContext
+> => {
+	const mutationKey = getTeacherAccessControllerResendMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof teacherAccessControllerResend>>,
+		TeacherAccessControllerResendMutationVariables
+	> = props => {
+		const { id } = props ?? {}
+
+		return teacherAccessControllerResend(id, requestOptions)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type TeacherAccessControllerResendMutationResult = NonNullable<
+	Awaited<ReturnType<typeof teacherAccessControllerResend>>
+>
+
+export type TeacherAccessControllerResendMutationError = ErrorType<void>
+export type TeacherAccessControllerResendMutationVariables = { id: string }
+
+/**
+ * @summary Повторная отправка письма с приглашением учителю
+ */
+export const useTeacherAccessControllerResend = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof teacherAccessControllerResend>>,
+			TError,
+			TeacherAccessControllerResendMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof teacherAccessControllerResend>>,
+	TError,
+	TeacherAccessControllerResendMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getTeacherAccessControllerResendMutationOptions(options),
+		queryClient
+	)
+}
