@@ -18,6 +18,7 @@ import type { DashboardSummaryResponse } from '@/api/generated/models'
 import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 import { formatDate } from '@/features/expenses/format'
 import { getStudentFullName } from '@/features/students/format'
+import { TeacherLinks } from '@/features/teachers/teacher-links'
 
 function formatLessonsLeft(lessonsLeft: number) {
 	if (lessonsLeft < 0) {
@@ -93,16 +94,10 @@ export function LowBalanceCard({
 									</Badge>
 								</div>
 								<p className='col-span-2 truncate text-sm text-[#66715F] md:col-span-1'>
-									{student.teacher ? (
-										<Link
-											href={`/teacher/${student.teacher.id}`}
-											className='hover:underline'
-										>
-											{student.teacher.fullName}
-										</Link>
-									) : (
-										'Без преподавателя'
-									)}
+									<TeacherLinks
+										teachers={student.teachers}
+										empty='Без преподавателя'
+									/>
 								</p>
 								<p className='col-span-2 text-sm text-[#66715F] md:col-span-1'>
 									<span className='md:hidden'>Оплата: </span>

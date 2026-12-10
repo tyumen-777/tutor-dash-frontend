@@ -31,10 +31,11 @@ export interface CreateStudentRequest {
 	/** Telegram username. Accepts "username", "@username" or "t.me/username"; stored without "@". */
 	telegram?: string
 	/**
-	 * ID of the main teacher (an active teacher of the organization).
-	 * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+	 * IDs of the teachers of the student. A lesson with any of them is deducted from the same student balance. New ones must be active teachers of the organization.
+	 * @maxItems 10
+	 * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
 	 */
-	teacherId?: string
+	teacherIds?: string[]
 	/**
 	 * ID of a study level of the organization.
 	 * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$

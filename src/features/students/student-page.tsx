@@ -19,7 +19,13 @@ import {
 import { columns } from './columns'
 import { StudentFormDialog } from './student-form-dialog'
 import type { StudentResponse } from '@/api/generated/models'
-import { useCanManageStudents } from '@/features/auth/api/use-organization-role'
+import {
+	useCanManageStudents,
+	useIsTeacherOnly
+} from '@/features/auth/api/use-organization-role'
+
+// В кабинете преподавателя колонка «Преподаватель» не нужна: там только он сам
+const teacherColumns = columns.filter(column => column.id !== 'teacher')
 
 const tabs: { value: StudentsTab; label: string }[] = [
 	{ value: 'current', label: 'Ученики' },
@@ -45,6 +51,7 @@ function toSortParams(sorting: SortingState) {
 export default function StudentPage() {
 	const queryClient = useQueryClient()
 	const canManage = useCanManageStudents()
+	const isTeacherOnly = useIsTeacherOnly()
 	const [tab, setTab] = useState<StudentsTab>('current')
 	const [search, setSearch] = useState('')
 	const [sorting, setSorting] = useState<SortingState>([])
@@ -147,7 +154,7 @@ export default function StudentPage() {
 			</div>
 
 			<DataTable
-				columns={columns}
+				columns={isTeacherOnly ? teacherColumns : columns}
 				data={data?.items ?? []}
 				searchColumn='fullName'
 				searchPlaceholder='Найти по ФИО, телефону, email...'

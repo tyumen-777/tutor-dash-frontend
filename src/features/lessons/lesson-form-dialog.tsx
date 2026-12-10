@@ -175,9 +175,31 @@ export function LessonFormDialog({
 	})
 	const selectedStudent =
 		pickedStudent && pickedStudent.id === studentId ? pickedStudent : null
-	const studentTeacherId = selectedStudent?.teacher?.isActive
-		? selectedStudent.teacher.id
-		: null
+	const studentTeacherIds = useMemo(
+		() =>
+			(selectedStudent?.teachers ?? [])
+				.filter(teacher => teacher.isActive)
+				.map(teacher => teacher.id),
+		[selectedStudent]
+	)
+	// Подставляем, только если у ученика ровно один активный преподаватель
+	const studentTeacherId =
+		studentTeacherIds.length === 1 ? studentTeacherIds[0] : null
+	// Преподаватели ученика — первыми в списке
+	const orderedTeacherOptions = useMemo(
+		() =>
+			studentTeacherIds.length
+				? [
+						...teacherOptions.filter(option =>
+							studentTeacherIds.includes(option.value)
+						),
+						...teacherOptions.filter(
+							option => !studentTeacherIds.includes(option.value)
+						)
+					]
+				: teacherOptions,
+		[teacherOptions, studentTeacherIds]
+	)
 	const selectedTeacher = teacherOptions.find(
 		option => option.value === teacherId
 	)
@@ -189,7 +211,7 @@ export function LessonFormDialog({
 	const onCredit =
 		!isEdit && selectedStudent != null && selectedStudent.lessonsLeft <= 0
 
-	// Подставляем основного преподавателя ученика, пока его не выбрали вручную
+	// Подставляем преподавателя ученика, пока его не выбрали вручную
 	useEffect(() => {
 		if (isEdit || ownTeacher || !studentTeacherId) return
 		if (form.getFieldState('teacherId').isDirty) return
@@ -440,7 +462,7 @@ export function LessonFormDialog({
 											Преподаватель
 										</FieldLabel>
 										<Select
-											items={teacherOptions}
+											items={orderedTeacherOptions}
 											disabled={
 												topicOnly || Boolean(ownTeacher)
 											}
@@ -468,7 +490,7 @@ export function LessonFormDialog({
 												alignItemWithTrigger={false}
 											>
 												<SelectGroup>
-													{teacherOptions.map(
+													{orderedTeacherOptions.map(
 														option => (
 															<SelectItem
 																key={

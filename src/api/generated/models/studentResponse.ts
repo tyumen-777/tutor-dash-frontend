@@ -7,7 +7,7 @@
  */
 import type { StudentResponseLevel } from './studentResponseLevel'
 import type { StudentResponseStatus } from './studentResponseStatus'
-import type { StudentResponseTeacher } from './studentResponseTeacher'
+import type { StudentResponseTeachersItem } from './studentResponseTeachersItem'
 
 /**
  * Organization student.
@@ -41,11 +41,8 @@ export interface StudentResponse {
 	 * @nullable
 	 */
 	telegram: string | null
-	/**
-	 * Main teacher of the student.
-	 * @nullable
-	 */
-	teacher: StudentResponseTeacher
+	/** Teachers of the student, by full name. The balance is shared between them. */
+	teachers: StudentResponseTeachersItem[]
 	/**
 	 * Study level of the student.
 	 * @nullable

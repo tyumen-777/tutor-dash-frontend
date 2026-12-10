@@ -18,6 +18,7 @@ import {
 } from './format'
 import { StudentActions } from './student-actions'
 import type { StudentResponse } from '@/api/generated/models'
+import { TeacherLinks } from '@/features/teachers/teacher-links'
 
 const columnHelper = createColumnHelper<DataTableFeatures, StudentResponse>()
 
@@ -59,30 +60,19 @@ export const columns = columnHelper.columns([
 			return formatAge(getAge(birthDate))
 		}
 	}),
-	columnHelper.accessor(student => student.teacher?.fullName ?? '', {
-		id: 'teacher',
-		header: 'Преподаватель',
-		cell: ({ row }) => {
-			const { teacher } = row.original
-
-			if (!teacher) {
-				return <span className='text-muted-foreground'>—</span>
-			}
-
-			return (
-				<Link
-					href={`/teacher/${teacher.id}`}
-					className={
-						teacher.isActive
-							? 'hover:underline'
-							: 'text-muted-foreground hover:underline'
-					}
-				>
-					{teacher.fullName}
-				</Link>
+	columnHelper.accessor(
+		student => student.teachers.map(teacher => teacher.fullName).join(', '),
+		{
+			id: 'teacher',
+			header: 'Преподаватель',
+			cell: ({ row }) => (
+				<TeacherLinks
+					teachers={row.original.teachers}
+					empty={<span className='text-muted-foreground'>—</span>}
+				/>
 			)
 		}
-	}),
+	),
 	columnHelper.accessor(student => student.level?.code ?? '', {
 		id: 'level',
 		header: 'Уровень',

@@ -82,6 +82,7 @@ import { TIMEZONE_OPTIONS } from '@/features/students/timezones'
 import { useRestoreStudentAction } from '@/features/students/use-restore-student-action'
 import { formatStudyLevel } from '@/features/study-levels/format'
 import { formatDate } from '@/features/teachers/format'
+import { TeacherLinks } from '@/features/teachers/teacher-links'
 
 // TODO: заменить на API, когда появятся шаблоны расписания (ScheduleRule).
 const preferredTimes: StudentPreferredTime[] = []
@@ -112,6 +113,7 @@ type StudentProfilePageProps = {
 }
 
 function ProfileHeader({ student }: { student: StudentResponse }) {
+	const isTeacherOnly = useIsTeacherOnly()
 	const fullName = getStudentFullName(student)
 	const subtitle = [
 		student.birthDate && formatAge(getAge(student.birthDate)),
@@ -159,23 +161,22 @@ function ProfileHeader({ student }: { student: StudentResponse }) {
 								—
 							</p>
 						</div>
-						<div>
-							<p className='text-sm leading-5 text-white/60'>
-								Преподаватель
-							</p>
-							<p className='mt-1 text-sm leading-5 font-medium text-white'>
-								{student.teacher ? (
-									<Link
-										href={`/teacher/${student.teacher.id}`}
-										className='hover:underline'
-									>
-										{student.teacher.fullName}
-									</Link>
-								) : (
-									'—'
-								)}
-							</p>
-						</div>
+						{/* Преподавателю не показываем, кто ещё ведёт ученика */}
+						{isTeacherOnly ? null : (
+							<div>
+								<p className='text-sm leading-5 text-white/60'>
+									{student.teachers.length > 1
+										? 'Преподаватели'
+										: 'Преподаватель'}
+								</p>
+								<p className='mt-1 text-sm leading-5 font-medium text-white'>
+									<TeacherLinks
+										teachers={student.teachers}
+										archivedClassName='text-white/60'
+									/>
+								</p>
+							</div>
+						)}
 						<div>
 							<p className='text-sm leading-5 text-white/60'>
 								Часовой пояс

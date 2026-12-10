@@ -78,8 +78,8 @@ export const studentFormSchema = z.object({
 	status: z.enum(UpdateStudentRequestStatus, {
 		error: 'Выберите статус'
 	}),
-	// '' — без преподавателя
-	teacherId: z.string(),
+	// Несколько преподавателей делят один абонемент ученика
+	teacherIds: z.array(z.string()),
 	// '' — без уровня
 	levelId: z.string(),
 	// '' — часовой пояс организации
@@ -108,7 +108,7 @@ export function toCreateStudentRequest(
 			values.status === UpdateStudentRequestStatus.PAUSED
 				? CreateStudentRequestStatus.ACTIVE
 				: values.status,
-		teacherId: emptyToUndefined(values.teacherId),
+		teacherIds: values.teacherIds,
 		levelId: emptyToUndefined(values.levelId),
 		timezone: emptyToUndefined(values.timezone),
 		phone: emptyToUndefined(values.phone),
@@ -138,7 +138,7 @@ export function toStudentFormValues(
 		status: hasEditableStatus(student)
 			? student.status
 			: UpdateStudentRequestStatus.ACTIVE,
-		teacherId: student.teacher?.id ?? '',
+		teacherIds: student.teachers.map(teacher => teacher.id),
 		levelId: student.level?.id ?? '',
 		timezone: student.timezone ?? '',
 		phone: student.phone ?? '',
@@ -161,7 +161,7 @@ export function toUpdateStudentRequest(
 		lastName: emptyToNull(values.lastName),
 		birthDate: emptyToNull(values.birthDate),
 		status: hasEditableStatus(student) ? values.status : undefined,
-		teacherId: emptyToNull(values.teacherId),
+		teacherIds: values.teacherIds,
 		levelId: emptyToNull(values.levelId),
 		timezone: emptyToNull(values.timezone),
 		phone: emptyToNull(values.phone),

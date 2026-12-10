@@ -11,11 +11,16 @@ import { Controller, useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import {
 	Combobox,
+	ComboboxChip,
+	ComboboxChips,
+	ComboboxChipsInput,
 	ComboboxContent,
 	ComboboxEmpty,
 	ComboboxInput,
 	ComboboxItem,
-	ComboboxList
+	ComboboxList,
+	ComboboxValue,
+	useComboboxAnchor
 } from '@/components/ui/combobox'
 import {
 	Dialog,
@@ -73,12 +78,14 @@ import { useStudyLevels } from '@/features/study-levels/api/use-study-levels'
 import { formatStudyLevel } from '@/features/study-levels/format'
 import { useTeachers } from '@/features/teachers/api/use-teachers'
 
+type TeacherOption = { value: string; label: string }
+
 const defaultValues: StudentFormValues = {
 	firstName: '',
 	lastName: '',
 	birthDate: '',
 	status: 'ACTIVE',
-	teacherId: '',
+	teacherIds: [],
 	levelId: '',
 	timezone: '',
 	phone: '',
@@ -164,31 +171,26 @@ export function StudentFormDialog({
 		[studyLevels.data]
 	)
 
+	const teacherAnchor = useComboboxAnchor()
 	const teacherOptions = useMemo(() => {
-		const options = [
-			{ value: '', label: 'Без преподавателя' },
-			...(teachers.data?.items ?? []).map(teacher => ({
-				value: teacher.id,
-				label: teacher.fullName
-			}))
-		]
-		const currentTeacher = student?.teacher
+		const options: TeacherOption[] = (teachers.data?.items ?? []).map(
+			teacher => ({ value: teacher.id, label: teacher.fullName })
+		)
 
-		// Архивный преподаватель остаётся у ученика, пока его не сменят
-		if (
-			currentTeacher &&
-			!options.some(option => option.value === currentTeacher.id)
-		) {
-			options.push({
-				value: currentTeacher.id,
-				label: currentTeacher.isActive
-					? currentTeacher.fullName
-					: `${currentTeacher.fullName} (в архиве)`
-			})
+		// Архивный преподаватель остаётся у ученика, пока его не снимут
+		for (const current of student?.teachers ?? []) {
+			if (!options.some(option => option.value === current.id)) {
+				options.push({
+					value: current.id,
+					label: current.isActive
+						? current.fullName
+						: `${current.fullName} (в архиве)`
+				})
+			}
 		}
 
 		return options
-	}, [teachers.data, student?.teacher])
+	}, [teachers.data, student?.teachers])
 
 	function handleOpenChange(nextOpen: boolean) {
 		if (onOpenChange) {
@@ -223,9 +225,22 @@ export function StudentFormDialog({
 				hasMessage(apiError, 'Teacher not found') ||
 				hasMessage(apiError, 'Teacher is archived')
 			) {
-				form.setValue('teacherId', '')
-				form.setError('teacherId', {
-					message: 'Преподаватель больше недоступен, выберите другого'
+				// Убираем тех, кого уже нет среди активных; архивных назначенных оставляем
+				const available = new Set([
+					...(teachers.data?.items ?? [])
+						.filter(teacher => teacher.isActive)
+						.map(teacher => teacher.id),
+					...(student?.teachers ?? []).map(teacher => teacher.id)
+				])
+				form.setValue(
+					'teacherIds',
+					form
+						.getValues('teacherIds')
+						.filter(teacherId => available.has(teacherId))
+				)
+				form.setError('teacherIds', {
+					message:
+						'Один из преподавателей больше недоступен, проверьте список'
 				})
 				void queryClient.invalidateQueries({
 					queryKey: getTeachersControllerListTeachersQueryKey()
@@ -505,7 +520,7 @@ export function StudentFormDialog({
 								<FieldLegend>Обучение</FieldLegend>
 								<div className='grid gap-4 sm:grid-cols-2'>
 									<Controller
-										name='teacherId'
+										name='teacherIds'
 										control={form.control}
 										render={({ field, fieldState }) => (
 											<Field
@@ -516,60 +531,113 @@ export function StudentFormDialog({
 												<FieldLabel
 													htmlFor={field.name}
 												>
-													Преподаватель
+													Преподаватели
 												</FieldLabel>
-												<Select
+												<Combobox<TeacherOption, true>
+													multiple
 													items={teacherOptions}
-													value={field.value}
-													onValueChange={value =>
+													value={teacherOptions.filter(
+														option =>
+															field.value.includes(
+																option.value
+															)
+													)}
+													onValueChange={options =>
 														field.onChange(
-															value ?? ''
+															options.map(
+																option =>
+																	option.value
+															)
 														)
+													}
+													itemToStringLabel={option =>
+														option.label
+													}
+													itemToStringValue={option =>
+														option.value
+													}
+													isItemEqualToValue={(
+														item,
+														selected
+													) =>
+														item.value ===
+														selected.value
 													}
 													disabled={
 														teachers.isPending
 													}
 												>
-													<SelectTrigger
-														id={field.name}
-														aria-invalid={
-															fieldState.invalid
-														}
-														className='w-full data-[size=default]:h-10'
+													<ComboboxChips
+														ref={teacherAnchor}
+														className='min-h-10'
 													>
-														<SelectValue
-															placeholder={
-																teachers.isPending
-																	? 'Загрузка…'
-																	: 'Без преподавателя'
-															}
-														/>
-													</SelectTrigger>
-													<SelectContent
-														alignItemWithTrigger={
-															false
-														}
-													>
-														<SelectGroup>
-															{teacherOptions.map(
-																option => (
-																	<SelectItem
-																		key={
-																			option.value
+														<ComboboxValue>
+															{(
+																selected: TeacherOption[]
+															) => (
+																<>
+																	{selected.map(
+																		option => (
+																			<ComboboxChip
+																				key={
+																					option.value
+																				}
+																			>
+																				{
+																					option.label
+																				}
+																			</ComboboxChip>
+																		)
+																	)}
+																	<ComboboxChipsInput
+																		id={
+																			field.name
 																		}
-																		value={
-																			option.value
+																		aria-invalid={
+																			fieldState.invalid
 																		}
-																	>
-																		{
-																			option.label
+																		placeholder={
+																			teachers.isPending
+																				? 'Загрузка…'
+																				: selected.length
+																					? ''
+																					: 'Без преподавателя'
 																		}
-																	</SelectItem>
-																)
+																	/>
+																</>
 															)}
-														</SelectGroup>
-													</SelectContent>
-												</Select>
+														</ComboboxValue>
+													</ComboboxChips>
+													<ComboboxContent
+														anchor={teacherAnchor}
+													>
+														<ComboboxEmpty>
+															Ничего не найдено
+														</ComboboxEmpty>
+														<ComboboxList>
+															{(
+																option: TeacherOption
+															) => (
+																<ComboboxItem
+																	key={
+																		option.value
+																	}
+																	value={
+																		option
+																	}
+																>
+																	{
+																		option.label
+																	}
+																</ComboboxItem>
+															)}
+														</ComboboxList>
+													</ComboboxContent>
+												</Combobox>
+												<FieldDescription>
+													Абонемент общий: занятие с
+													любым из них списывает урок
+												</FieldDescription>
 												<FieldError
 													errors={[
 														fieldState.error ??
