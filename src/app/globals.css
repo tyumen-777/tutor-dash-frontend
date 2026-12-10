@@ -140,6 +140,20 @@
 	}
 }
 
+/* Отступы страниц от бокового меню и краёв окна — как в «Моём кабинете» */
+@utility container {
+	margin-inline: auto;
+	padding-inline: 1rem;
+
+	@variant sm {
+		padding-inline: 1.5rem;
+	}
+
+	@variant lg {
+		padding-inline: 2rem;
+	}
+}
+
 @utility animate-row-flash {
 	animation: row-flash 3s ease-out;
 }

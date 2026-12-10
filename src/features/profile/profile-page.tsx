@@ -14,7 +14,7 @@ export default function ProfilePage() {
 	const { data: session } = useBackendAuthControllerMe()
 
 	return (
-		<div className='container mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10'>
+		<div className='container mx-auto flex max-w-3xl flex-col gap-6 py-10'>
 			<div className='space-y-1'>
 				<h1 className='text-2xl font-semibold'>Профиль</h1>
 				<p className='text-muted-foreground text-sm'>
