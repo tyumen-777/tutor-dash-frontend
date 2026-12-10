@@ -447,8 +447,8 @@ export function PaymentFormDialog({
 									className='-mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm'
 								>
 									<p className='font-medium'>
-										У ученика{' '}
-										{formatLessons(debts.length)} в долг
+										У ученика {formatLessons(debts.length)}{' '}
+										в долг
 									</p>
 									<p className='text-muted-foreground mt-0.5'>
 										{debts

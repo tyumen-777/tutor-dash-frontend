@@ -169,10 +169,13 @@ export function getColumns({
 					>
 						{LESSON_STATUS_LABELS[row.original.status]}
 					</Badge>
-					{row.original.debt && row.original.status === 'COMPLETED' ? (
+					{row.original.debt &&
+					row.original.status === 'COMPLETED' ? (
 						<Badge
 							variant={
-								row.original.debt.settledAt ? 'outline' : 'warning'
+								row.original.debt.settledAt
+									? 'outline'
+									: 'warning'
 							}
 							className='ml-1'
 							title={

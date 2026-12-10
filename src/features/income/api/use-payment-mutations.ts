@@ -2,6 +2,8 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 
+import { getDashboardControllerGetSummaryQueryKey } from '@/api/generated/dashboard/dashboard'
+import { getLessonsControllerListLessonsQueryKey } from '@/api/generated/lessons/lessons'
 import type { PaymentResponse } from '@/api/generated/models'
 import {
 	getPaymentsControllerListPaymentsQueryKey,
@@ -9,8 +11,6 @@ import {
 	usePaymentsControllerCreatePayment,
 	usePaymentsControllerUpdatePayment
 } from '@/api/generated/payments/payments'
-import { getDashboardControllerGetSummaryQueryKey } from '@/api/generated/dashboard/dashboard'
-import { getLessonsControllerListLessonsQueryKey } from '@/api/generated/lessons/lessons'
 import {
 	getStudentsControllerGetStudentBalanceQueryKey,
 	getStudentsControllerGetStudentQueryKey,

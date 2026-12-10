@@ -716,10 +716,7 @@ export function LessonFormDialog({
 						>
 							Отмена
 						</Button>
-						<Button
-							type='submit'
-							disabled={mutation.isPending}
-						>
+						<Button type='submit' disabled={mutation.isPending}>
 							{mutation.isPending
 								? 'Сохранение…'
 								: isEdit
