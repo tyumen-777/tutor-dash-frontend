@@ -7,8 +7,8 @@ export function AuthBrand() {
 				<BookOpenCheck className='size-5' aria-hidden='true' />
 			</div>
 			<div>
-				<p className='text-lg leading-6 font-semibold'>Tutor Dash</p>
-				<p className='text-sm text-[#5D665B]'>Кабинет преподавателя</p>
+				<p className='text-lg leading-6 font-semibold'>EduDash</p>
+				<p className='text-sm text-[#5D665B]'>Учёт занятий и оплат</p>
 			</div>
 		</div>
 	)

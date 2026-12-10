@@ -13,8 +13,8 @@ const ibmPlexMono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-	title: 'Tutor Dash',
-	description: 'Кабинет преподавателя Tutor Dash'
+	title: 'EduDash',
+	description: 'EduDash — учёт занятий, абонементов и оплат языковой школы'
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

@@ -48,6 +48,7 @@ import {
 import { SidebarUserLink } from './sidebar-user-link'
 import { TeacherRouteGuard } from './teacher-route-guard'
 import {
+	useActiveOrganization,
 	useCanManageSettings,
 	useIsTeacherOnly
 } from '@/features/auth/api/use-organization-role'
@@ -255,6 +256,18 @@ function SidebarToggleButton() {
 	)
 }
 
+/** Название активной школы — чтобы было видно, в какой школе работаешь. */
+function SchoolName({ className }: { className: string }) {
+	const organization = useActiveOrganization()
+
+	return (
+		<p className={className} title={organization?.name}>
+			{/* Пока сессия грузится, держим высоту строки */}
+			{organization?.name ?? '\u00a0'}
+		</p>
+	)
+}
+
 export function AppSidebar({ children }: { children: React.ReactNode }) {
 	const pathname = usePathname()
 
@@ -268,11 +281,9 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
 						</div>
 						<div className='min-w-0 group-data-[collapsible=icon]:hidden'>
 							<p className='truncate text-sm leading-5 font-semibold'>
-								Tutor Dash
+								EduDash
 							</p>
-							<p className='text-sidebar-foreground/70 truncate text-xs leading-4'>
-								Кабинет преподавателя
-							</p>
+							<SchoolName className='text-sidebar-foreground/70 truncate text-xs leading-4' />
 						</div>
 					</div>
 				</SidebarHeader>
@@ -311,11 +322,9 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
 					<SidebarTrigger />
 					<div className='min-w-0'>
 						<p className='truncate text-sm leading-5 font-semibold'>
-							Tutor Dash
+							EduDash
 						</p>
-						<p className='text-muted-foreground truncate text-xs leading-4'>
-							Кабинет преподавателя
-						</p>
+						<SchoolName className='text-muted-foreground truncate text-xs leading-4' />
 					</div>
 				</header>
 				<div className='flex min-h-svh flex-1 flex-col'>
