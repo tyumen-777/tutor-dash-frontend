@@ -145,7 +145,7 @@ export const columns = columnHelper.columns([
 							: 'tabular-nums'
 					}
 				>
-					{lessonsLeft}
+					{lessonsLeft < 0 ? `долг ${-lessonsLeft}` : lessonsLeft}
 				</span>
 			)
 		}

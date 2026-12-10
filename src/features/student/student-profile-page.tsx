@@ -294,8 +294,8 @@ function BalanceStat({ studentId }: { studentId: string }) {
 
 	return (
 		<Stat
-			label='Остаток'
-			value={balance ? formatLessons(balance.lessonsLeft) : '—'}
+			label={balance && balance.lessonsLeft < 0 ? 'В долг' : 'Остаток'}
+			value={balance ? formatLessons(Math.abs(balance.lessonsLeft)) : '—'}
 			tone='accent'
 		/>
 	)
@@ -505,10 +505,23 @@ function Payments({
 					{balance ? (
 						<>
 							Начислено {balance.lessonsTotal}, использовано{' '}
-							{balance.lessonsUsed}, осталось{' '}
-							<span className='font-semibold text-[#1F5A3D]'>
-								{balance.lessonsLeft}
-							</span>
+							{balance.lessonsUsed},{' '}
+							{balance.lessonsLeft < 0 ? (
+								<>
+									в долг{' '}
+									<span className='text-destructive font-semibold'>
+										{-balance.lessonsLeft}
+									</span>{' '}
+									(спишется со следующей оплаты)
+								</>
+							) : (
+								<>
+									осталось{' '}
+									<span className='font-semibold text-[#1F5A3D]'>
+										{balance.lessonsLeft}
+									</span>
+								</>
+							)}
 							{balance.lastPaidOn
 								? ` · последняя оплата ${formatDate(balance.lastPaidOn)}`
 								: ''}

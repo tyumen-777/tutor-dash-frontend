@@ -9,6 +9,8 @@ import {
 	usePaymentsControllerCreatePayment,
 	usePaymentsControllerUpdatePayment
 } from '@/api/generated/payments/payments'
+import { getDashboardControllerGetSummaryQueryKey } from '@/api/generated/dashboard/dashboard'
+import { getLessonsControllerListLessonsQueryKey } from '@/api/generated/lessons/lessons'
 import {
 	getStudentsControllerGetStudentBalanceQueryKey,
 	getStudentsControllerGetStudentQueryKey,
@@ -26,6 +28,9 @@ function usePaymentCache() {
 		Promise.all(
 			[
 				getPaymentsControllerListPaymentsQueryKey(),
+				// Оплата может погасить долговые занятия
+				getLessonsControllerListLessonsQueryKey(),
+				getDashboardControllerGetSummaryQueryKey(),
 				getStudentsControllerListStudentsQueryKey(),
 				getStudentsControllerGetStudentQueryKey(payment.student.id),
 				getStudentsControllerGetStudentBalanceQueryKey(

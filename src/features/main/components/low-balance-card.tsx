@@ -20,7 +20,15 @@ import { formatDate } from '@/features/expenses/format'
 import { getStudentFullName } from '@/features/students/format'
 
 function formatLessonsLeft(lessonsLeft: number) {
-	return lessonsLeft <= 0
+	if (lessonsLeft < 0) {
+		return `В долг: ${pluralize(-lessonsLeft, {
+			one: 'занятие',
+			few: 'занятия',
+			many: 'занятий'
+		})}`
+	}
+
+	return lessonsLeft === 0
 		? 'Нет занятий'
 		: pluralize(lessonsLeft, {
 				one: 'занятие',

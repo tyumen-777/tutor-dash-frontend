@@ -100,6 +100,15 @@ export function ArchiveStudentDialog({
 						{formatLessons(student.lessonsLeft)}. Он сохранится за
 						учеником и будет доступен после восстановления.
 					</p>
+				) : student.lessonsLeft < 0 ? (
+					<p
+						role='note'
+						className='rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900'
+					>
+						У ученика {formatLessons(-student.lessonsLeft)} в долг.
+						Долг сохранится и спишется со следующей оплаты после
+						восстановления.
+					</p>
 				) : null}
 
 				{requestError ? (

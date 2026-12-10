@@ -5,6 +5,7 @@
  * API documentation for Tutor Dash
  * OpenAPI spec version: 1.0
  */
+import type { LessonResponseDebt } from './lessonResponseDebt'
 import type { LessonResponseDeletedBy } from './lessonResponseDeletedBy'
 import type { LessonResponseStatus } from './lessonResponseStatus'
 import type { LessonResponseStudent } from './lessonResponseStudent'
@@ -55,6 +56,11 @@ export interface LessonResponse {
 	 * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
 	 */
 	payoutExpenseId: string | null
+	/**
+	 * Set when the lesson was held without paid balance (on credit).
+	 * @nullable
+	 */
+	debt: LessonResponseDebt
 	/** ISO 4217 currency code of the organization. */
 	currency: string
 	/**

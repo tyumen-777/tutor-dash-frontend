@@ -70,7 +70,7 @@ export interface StudentResponse {
 	 */
 	note: string | null
 	/**
-	 * Lessons left on the student balance across all non-canceled packages.
+	 * Lessons left on the student balance across all non-canceled packages minus unpaid lessons held on credit; negative means debt.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991
 	 */

@@ -32,6 +32,12 @@ export interface PaymentResponse {
 	 * @nullable
 	 */
 	lessonsCount: number | null
+	/**
+	 * Lessons held on credit that were settled from this payment package.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 */
+	debtLessonsSettled: number
 	/** Payment method. */
 	method: PaymentResponseMethod
 	/** Payment status. */

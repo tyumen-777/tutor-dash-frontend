@@ -185,7 +185,9 @@ export function LessonFormDialog({
 		selectedTeacher && durationMin
 			? calculateTeacherPay(selectedTeacher.hourlyRate, durationMin)
 			: null
-	const noLessonsLeft = !isEdit && selectedStudent?.lessonsLeft === 0
+	// Без оплаченного остатка занятие проводится в долг и спишется со следующей оплаты
+	const onCredit =
+		!isEdit && selectedStudent != null && selectedStudent.lessonsLeft <= 0
 
 	// Подставляем основного преподавателя ученика, пока его не выбрали вручную
 	useEffect(() => {
@@ -411,13 +413,13 @@ export function LessonFormDialog({
 											!fieldState.error ? (
 												<FieldDescription
 													className={
-														noLessonsLeft
-															? 'text-destructive'
+														onCredit
+															? 'text-amber-600 dark:text-amber-500'
 															: undefined
 													}
 												>
-													{noLessonsLeft
-														? 'У ученика нет оплаченных занятий — сначала внесите оплату'
+													{onCredit
+														? `Оплаченных занятий нет — занятие пойдёт в долг${selectedStudent.lessonsLeft < 0 ? ` (уже в долг: ${formatLessons(-selectedStudent.lessonsLeft)})` : ''} и спишется со следующей оплаты`
 														: `Осталось ${formatLessons(selectedStudent.lessonsLeft)}`}
 												</FieldDescription>
 											) : null}
@@ -716,7 +718,7 @@ export function LessonFormDialog({
 						</Button>
 						<Button
 							type='submit'
-							disabled={mutation.isPending || noLessonsLeft}
+							disabled={mutation.isPending}
 						>
 							{mutation.isPending
 								? 'Сохранение…'

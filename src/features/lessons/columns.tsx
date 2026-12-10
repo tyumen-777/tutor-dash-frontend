@@ -169,6 +169,23 @@ export function getColumns({
 					>
 						{LESSON_STATUS_LABELS[row.original.status]}
 					</Badge>
+					{row.original.debt && row.original.status === 'COMPLETED' ? (
+						<Badge
+							variant={
+								row.original.debt.settledAt ? 'outline' : 'warning'
+							}
+							className='ml-1'
+							title={
+								row.original.debt.settledAt
+									? `Погашено оплатой ${toSchoolTime(row.original.debt.settledAt, timezone).format('DD.MM.YYYY')}`
+									: 'Спишется со следующей оплаты'
+							}
+						>
+							{row.original.debt.settledAt
+								? 'Долг погашен'
+								: 'В долг'}
+						</Badge>
+					) : null}
 					{row.original.cancelReason ? (
 						<p className='text-muted-foreground mt-1 text-xs'>
 							{row.original.cancelReason}

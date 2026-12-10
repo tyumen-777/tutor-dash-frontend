@@ -311,7 +311,9 @@ export function Students({ students }: { students: StudentResponse[] }) {
 									) : null}
 								</div>
 								<p className='mt-2 text-xs leading-4 text-[#5D665B]'>
-									Осталось занятий: {student.lessonsLeft}
+									{student.lessonsLeft < 0
+										? `В долг: ${-student.lessonsLeft}`
+										: `Осталось занятий: ${student.lessonsLeft}`}
 								</p>
 							</Link>
 						))}
@@ -347,7 +349,9 @@ export function Students({ students }: { students: StudentResponse[] }) {
 											)}
 										</TableCell>
 										<TableCell className='tabular-nums'>
-											{student.lessonsLeft}
+											{student.lessonsLeft < 0
+												? `долг ${-student.lessonsLeft}`
+												: student.lessonsLeft}
 										</TableCell>
 									</TableRow>
 								))}

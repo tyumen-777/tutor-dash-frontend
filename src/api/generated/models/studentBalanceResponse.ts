@@ -5,6 +5,7 @@
  * API documentation for Tutor Dash
  * OpenAPI spec version: 1.0
  */
+import type { StudentBalanceResponseDebtsItem } from './studentBalanceResponseDebtsItem'
 
 /**
  * Lesson balance of a student.
@@ -23,11 +24,13 @@ export interface StudentBalanceResponse {
 	 */
 	lessonsUsed: number
 	/**
-	 * Lessons left on the balance.
+	 * Lessons left on the balance; negative means lessons held on credit.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991
 	 */
 	lessonsLeft: number
+	/** Unpaid lessons held on credit, oldest first; the next payment settles them. */
+	debts: StudentBalanceResponseDebtsItem[]
 	/**
 	 * Date of the last completed payment (YYYY-MM-DD).
 	 * @nullable

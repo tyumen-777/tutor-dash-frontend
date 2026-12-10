@@ -34,7 +34,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 
 import { formatMoney } from '@/lib/format-money'
-import { schoolNow } from '@/lib/school-time'
+import { schoolNow, toSchoolTime } from '@/lib/school-time'
 
 import { useCreatePayment, useUpdatePayment } from './api/use-payment-mutations'
 import { usePayments } from './api/use-payments'
@@ -60,7 +60,10 @@ import {
 	parseApiError
 } from '@/api/errors'
 import type { PaymentResponse, StudentResponse } from '@/api/generated/models'
-import { useStudentsControllerGetStudent } from '@/api/generated/students/students'
+import {
+	useStudentsControllerGetStudent,
+	useStudentsControllerGetStudentBalance
+} from '@/api/generated/students/students'
 import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 import { getStudentFullName } from '@/features/students/format'
 import { StudentCombobox } from '@/features/students/student-combobox'
@@ -148,6 +151,16 @@ export function PaymentFormDialog({
 		name: ['studentId', 'amount', 'lessonsCount']
 	})
 	const lessonPrice = getLessonPrice(amount, lessonsCount)
+
+	// Занятия, проведённые в долг, спишутся с нового пакета сегодняшним числом
+	const balanceQuery = useStudentsControllerGetStudentBalance(studentId, {
+		query: { enabled: open && !isEdit && !!studentId }
+	})
+	const debts =
+		!isEdit && studentId && !balanceQuery.isFetching
+			? (balanceQuery.data?.debts ?? [])
+			: []
+	const settledNow = Math.min(debts.length, Number(lessonsCount) || 0)
 
 	// Цена пакета у каждого ученика своя: подставляем условия последней
 	// оплаты, пока пользователь не ввёл свои
@@ -237,11 +250,17 @@ export function PaymentFormDialog({
 	function handleValidSubmit(values: PaymentFormValues) {
 		setFormError(null)
 
-		const onSuccess = () => {
+		const onSuccess = (saved: PaymentResponse) => {
+			const settled = isEdit ? 0 : saved.debtLessonsSettled
 			toast.success(
 				isEdit
 					? 'Оплата изменена'
-					: `Оплата внесена, начислено ${formatLessons(values.lessonsCount)}`
+					: `Оплата внесена, начислено ${formatLessons(values.lessonsCount)}`,
+				settled > 0
+					? {
+							description: `Списано в счёт долга: ${formatLessons(settled)}`
+						}
+					: undefined
 			)
 			handleOpenChange(false)
 		}
@@ -421,6 +440,35 @@ export function PaymentFormDialog({
 										: formatMoney(lessonPrice)}
 								</span>
 							</p>
+
+							{debts.length > 0 ? (
+								<div
+									role='status'
+									className='-mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm'
+								>
+									<p className='font-medium'>
+										У ученика{' '}
+										{formatLessons(debts.length)} в долг
+									</p>
+									<p className='text-muted-foreground mt-0.5'>
+										{debts
+											.map(debt =>
+												toSchoolTime(
+													debt.startsAt,
+													timezone
+												)
+													.locale('ru')
+													.format('D MMMM')
+											)
+											.join(', ')}
+									</p>
+									<p className='mt-1'>
+										{settledNow > 0
+											? `С этого пакета сегодняшним числом спишется ${formatLessons(settledNow)}${debts.length > settledNow ? `, в долге останется ${formatLessons(debts.length - settledNow)}` : ''}.`
+											: 'Они спишутся с этого пакета сегодняшним числом.'}
+									</p>
+								</div>
+							) : null}
 
 							<div className='grid gap-4 sm:grid-cols-2'>
 								<Controller
