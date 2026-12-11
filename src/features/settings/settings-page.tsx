@@ -37,6 +37,7 @@ import {
 	useOrganizationSettings,
 	useUpdateOrganization
 } from './api/use-organization-settings'
+import { LessonDurationsCard } from './lesson-durations-card'
 import { LowBalanceNotifyCard } from './low-balance-notify-card'
 import {
 	type OrganizationFormValues,
@@ -192,7 +193,7 @@ function OrganizationForm({
 						)}
 					/>
 
-					<div className='grid gap-4 sm:grid-cols-2'>
+					<div className='grid gap-4 @md:grid-cols-2'>
 						<Field>
 							<FieldLabel htmlFor='currency'>Валюта</FieldLabel>
 							<Input
@@ -272,59 +273,74 @@ export default function SettingsPage() {
 	const { data: settings, isPending, isError } = useOrganizationSettings()
 
 	return (
-		<div className='container mx-auto flex max-w-3xl flex-col gap-6 py-10'>
+		<div className='@container container mx-auto flex flex-col gap-6 py-10'>
 			<div className='space-y-1'>
 				<h1 className='text-2xl font-semibold'>Школа</h1>
 				<p className='text-muted-foreground text-sm'>
-					Название, часовой пояс, валюта и уведомления школы.
+					Название, часовой пояс, валюта, длительность занятий и
+					уведомления школы.
 				</p>
 			</div>
 
-			<Card>
-				<CardHeader>
-					<CardTitle className='flex items-center gap-2'>
-						<Building2 className='size-5' aria-hidden='true' />
-						Реквизиты
-					</CardTitle>
-					<CardDescription>
-						Название и часовой пояс, в котором работает школа.
-					</CardDescription>
-				</CardHeader>
+			{/* Колонки зависят от ширины области контента, а не окна:
+			    сайдбар может быть свёрнут или раскрыт. CSS columns, а не grid:
+			    короткие карточки встают друг под другом без пустот */}
+			<div className='gap-6 *:mb-6 *:break-inside-avoid @3xl:columns-2 @6xl:columns-3'>
+				<Card className='@container'>
+					<CardHeader>
+						<CardTitle className='flex items-center gap-2'>
+							<Building2 className='size-5' aria-hidden='true' />
+							Реквизиты
+						</CardTitle>
+						<CardDescription>
+							Название и часовой пояс, в котором работает школа.
+						</CardDescription>
+					</CardHeader>
+
+					{settings ? (
+						<OrganizationForm
+							settings={settings}
+							canManage={canManage}
+						/>
+					) : (
+						<CardContent>
+							{isPending ? (
+								<div className='flex flex-col gap-4'>
+									<Skeleton className='h-10' />
+									<Skeleton className='h-10' />
+									<Skeleton className='h-10' />
+								</div>
+							) : isError ? (
+								<p
+									role='alert'
+									className='text-destructive text-sm'
+								>
+									Не удалось загрузить настройки. Обновите
+									страницу или попробуйте позже.
+								</p>
+							) : null}
+						</CardContent>
+					)}
+				</Card>
 
 				{settings ? (
-					<OrganizationForm
+					<LessonDurationsCard
+						// Сбрасываем черновик после сохранения
+						key={`${settings.lessonDurations.join(',')}-${settings.defaultLessonDuration}`}
 						settings={settings}
 						canManage={canManage}
 					/>
-				) : (
-					<CardContent>
-						{isPending ? (
-							<div className='flex flex-col gap-4'>
-								<Skeleton className='h-10' />
-								<Skeleton className='h-10' />
-								<Skeleton className='h-10' />
-							</div>
-						) : isError ? (
-							<p
-								role='alert'
-								className='text-destructive text-sm'
-							>
-								Не удалось загрузить настройки. Обновите
-								страницу или попробуйте позже.
-							</p>
-						) : null}
-					</CardContent>
-				)}
-			</Card>
+				) : null}
 
-			{settings ? (
-				<LowBalanceNotifyCard
-					// Сбрасываем черновик после сохранения
-					key={`${settings.lowBalanceNotifyAt}-${settings.notifyLessonCompleted}`}
-					settings={settings}
-					canManage={canManage}
-				/>
-			) : null}
+				{settings ? (
+					<LowBalanceNotifyCard
+						// Сбрасываем черновик после сохранения
+						key={`${settings.lowBalanceNotifyAt}-${settings.notifyLessonCompleted}`}
+						settings={settings}
+						canManage={canManage}
+					/>
+				) : null}
+			</div>
 		</div>
 	)
 }

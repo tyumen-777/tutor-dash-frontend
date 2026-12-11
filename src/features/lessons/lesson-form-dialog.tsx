@@ -51,7 +51,13 @@ import {
 	toCreateLessonRequest,
 	toUpdateLessonRequest
 } from './lesson-form-schema'
-import { calculateTeacherPay, lessonDurationOptions } from './lesson-options'
+import {
+	FALLBACK_DEFAULT_LESSON_DURATION,
+	FALLBACK_LESSON_DURATIONS,
+	calculateTeacherPay,
+	formatDuration,
+	getLessonDurationOptions
+} from './lesson-options'
 import {
 	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
@@ -65,11 +71,13 @@ import type {
 	StudentResponse,
 	TeacherResponse
 } from '@/api/generated/models'
+import { useStudentsControllerGetStudentBalance } from '@/api/generated/students/students'
 import {
 	useIsTeacherOnly,
 	useSchoolTimezone
 } from '@/features/auth/api/use-organization-role'
 import { formatLessons } from '@/features/income/payment-options'
+import { useOrganizationSettings } from '@/features/settings/api/use-organization-settings'
 import { getStudentFullName } from '@/features/students/format'
 import { StudentCombobox } from '@/features/students/student-combobox'
 import { useTeachers } from '@/features/teachers/api/use-teachers'
@@ -107,12 +115,25 @@ export function LessonFormDialog({
 		() => createLessonFormSchema(timezone, minDate),
 		[timezone, minDate]
 	)
+	// Длительности задаёт школа в /settings/school
+	const settings = useOrganizationSettings()
+	const enabledDurations =
+		settings.data?.lessonDurations ?? FALLBACK_LESSON_DURATIONS
+	const defaultDuration =
+		settings.data?.defaultLessonDuration ?? FALLBACK_DEFAULT_LESSON_DURATION
+	const durationOptions = useMemo(
+		() => getLessonDurationOptions(enabledDurations, lesson?.durationMin),
+		[enabledDurations, lesson?.durationMin]
+	)
 	const getDefaults = useCallback(
 		() =>
 			lesson
 				? getEditDefaultValues(lesson, timezone)
 				: {
-						...getCreateDefaultValues(timezone),
+						...getCreateDefaultValues(
+							timezone,
+							FALLBACK_DEFAULT_LESSON_DURATION
+						),
 						teacherId: ownTeacher?.id ?? ''
 					},
 		[lesson, ownTeacher, timezone]
@@ -210,6 +231,27 @@ export function LessonFormDialog({
 	// Без оплаченного остатка занятие проводится в долг и спишется со следующей оплаты
 	const onCredit =
 		!isEdit && selectedStudent != null && selectedStudent.lessonsLeft <= 0
+
+	// Длительность школы подставляется отдельно от сброса формы: настройки
+	// могут прийти уже после открытия, и заполненная форма не должна сбрасываться
+	useEffect(() => {
+		if (!open || isEdit) return
+		if (form.getFieldState('durationMin').isDirty) return
+
+		form.setValue('durationMin', defaultDuration)
+	}, [open, isEdit, defaultDuration, form])
+
+	// Длительность урока не совпадает с длительностью абонемента: занятие всё
+	// равно спишется одно, поэтому только предупреждаем
+	const balance = useStudentsControllerGetStudentBalance(studentId, {
+		query: { enabled: open && !isEdit && Boolean(studentId) }
+	})
+	const packageDuration =
+		!isEdit && selectedStudent ? balance.data?.nextLessonDuration : null
+	const durationMismatch =
+		packageDuration != null &&
+		durationMin != null &&
+		packageDuration !== durationMin
 
 	// Подставляем преподавателя ученика, пока его не выбрали вручную
 	useEffect(() => {
@@ -594,7 +636,7 @@ export function LessonFormDialog({
 												Длительность
 											</FieldLabel>
 											<Select
-												items={lessonDurationOptions}
+												items={durationOptions}
 												disabled={topicOnly}
 												value={
 													field.value
@@ -622,7 +664,7 @@ export function LessonFormDialog({
 													alignItemWithTrigger={false}
 												>
 													<SelectGroup>
-														{lessonDurationOptions.map(
+														{durationOptions.map(
 															option => (
 																<SelectItem
 																	key={
@@ -649,6 +691,18 @@ export function LessonFormDialog({
 								/>
 							</div>
 
+							{durationMismatch ? (
+								<p
+									role='status'
+									className='-mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
+								>
+									Абонемент ученика — занятия по{' '}
+									{formatDuration(packageDuration)}. Урок на{' '}
+									{formatDuration(durationMin)} всё равно
+									спишет одно занятие.
+								</p>
+							) : null}
+
 							{timezone !== getBrowserTimezone() ? (
 								<p className='text-muted-foreground -mt-2 text-sm'>
 									Дата и время — по часам школы (
@@ -669,11 +723,11 @@ export function LessonFormDialog({
 										? '—'
 										: formatMoney(teacherPay)}
 								</span>
-								{durationMin === 45 ? (
+								{durationMin && durationMin !== 60 ? (
 									<span className='text-muted-foreground'>
 										{' '}
-										· ставка / 60 × 45, округление вверх до
-										10 ₽
+										· ставка / 60 × {durationMin},
+										округление вверх до 10 ₽
 									</span>
 								) : null}
 							</p>

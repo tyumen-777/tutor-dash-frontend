@@ -24,23 +24,38 @@ export const lessonStatusOptions = (
 	['COMPLETED', 'CANCELED'] as const satisfies LessonResponseStatus[]
 ).map(value => ({ value, label: LESSON_STATUS_LABELS[value] }))
 
-export const LESSON_DURATIONS = [60, 45] as const
+// Пока настройки школы не загрузились — значения по умолчанию бэкенда
+export const FALLBACK_LESSON_DURATIONS = [45, 60]
+export const FALLBACK_DEFAULT_LESSON_DURATION = 60
 
-export type LessonDuration = (typeof LESSON_DURATIONS)[number]
-
-export const lessonDurationOptions = LESSON_DURATIONS.map(value => ({
-	value: String(value),
-	label: `${value} минут`
-}))
+export function formatDuration(minutes: number) {
+	return `${minutes} минут`
+}
 
 /**
- * Teacher pay for a lesson, mirroring the backend: 45 minutes are paid
- * pro rata from the hourly rate and rounded up to 10.
+ * Durations offered in the lesson form: those enabled in the school, plus the
+ * current duration of an edited lesson even if the school has disabled it.
  */
-export function calculateTeacherPay(
-	hourlyRate: number,
-	durationMin: LessonDuration
+export function getLessonDurationOptions(
+	enabled: readonly number[],
+	current?: number
 ) {
+	const values =
+		current !== undefined && !enabled.includes(current)
+			? [...enabled, current].sort((a, b) => a - b)
+			: enabled
+
+	return values.map(value => ({
+		value: String(value),
+		label: formatDuration(value)
+	}))
+}
+
+/**
+ * Teacher pay for a lesson, mirroring the backend: anything but 60 minutes is
+ * paid pro rata from the hourly rate and rounded up to 10.
+ */
+export function calculateTeacherPay(hourlyRate: number, durationMin: number) {
 	if (durationMin === 60) return hourlyRate
 
 	return Math.ceil((hourlyRate * durationMin) / 60 / 10) * 10

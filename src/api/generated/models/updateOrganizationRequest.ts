@@ -27,4 +27,18 @@ export interface UpdateOrganizationRequest {
 	lowBalanceNotifyAt?: number | null
 	/** Send the student a Telegram message after each held lesson with the lessons left. */
 	notifyLessonCompleted?: boolean
+	/**
+	 * Lesson durations (minutes) offered when registering a lesson. Lessons already held keep their duration.
+	 * @minItems 1
+	 * @maxItems 4
+	 * @items.minimum -9007199254740991
+	 * @items.maximum 9007199254740991
+	 */
+	lessonDurations?: number[]
+	/**
+	 * Duration preselected in the lesson form; must be one of lessonDurations.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 */
+	defaultLessonDuration?: number
 }

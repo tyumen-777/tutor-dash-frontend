@@ -3,7 +3,6 @@ import { z } from 'zod'
 
 import { fromSchoolTime, schoolNow, toSchoolTime } from '@/lib/school-time'
 
-import { LESSON_DURATIONS, type LessonDuration } from './lesson-options'
 import type {
 	CreateLessonRequest,
 	LessonResponse,
@@ -18,10 +17,8 @@ const lessonFieldsSchema = z.object({
 		.min(1, 'Укажите дату')
 		.refine(value => dayjs(value).isValid(), 'Введите корректную дату'),
 	time: z.string().regex(/^\d{2}:\d{2}$/, 'Укажите время'),
-	durationMin: z.union(
-		LESSON_DURATIONS.map(value => z.literal(value)),
-		{ error: 'Выберите длительность' }
-	),
+	// Список вариантов задаёт школа; бэкенд проверяет, что длительность включена
+	durationMin: z.number({ error: 'Выберите длительность' }).int().positive(),
 	topic: z.string().trim().max(500, 'Не более 500 символов'),
 	homework: z.string().trim().max(2000, 'Не более 2000 символов')
 })
@@ -58,7 +55,8 @@ export function createLessonFormSchema(timezone: string, minDate?: string) {
 }
 
 export function getCreateDefaultValues(
-	timezone: string
+	timezone: string,
+	durationMin: number
 ): Partial<LessonFormValues> {
 	const now = schoolNow(timezone)
 
@@ -67,7 +65,7 @@ export function getCreateDefaultValues(
 		teacherId: '',
 		date: now.format('YYYY-MM-DD'),
 		time: now.subtract(1, 'hour').startOf('hour').format('HH:mm'),
-		durationMin: 60,
+		durationMin,
 		topic: '',
 		homework: ''
 	}
@@ -84,11 +82,7 @@ export function getEditDefaultValues(
 		teacherId: lesson.teacher.id,
 		date: startsAt.format('YYYY-MM-DD'),
 		time: startsAt.format('HH:mm'),
-		durationMin: LESSON_DURATIONS.includes(
-			lesson.durationMin as LessonDuration
-		)
-			? (lesson.durationMin as LessonDuration)
-			: undefined,
+		durationMin: lesson.durationMin,
 		topic: lesson.topic ?? '',
 		homework: lesson.homework ?? ''
 	}

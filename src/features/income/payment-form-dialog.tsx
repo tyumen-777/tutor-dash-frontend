@@ -65,6 +65,11 @@ import {
 	useStudentsControllerGetStudentBalance
 } from '@/api/generated/students/students'
 import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
+import {
+	FALLBACK_LESSON_DURATIONS,
+	getLessonDurationOptions
+} from '@/features/lessons/lesson-options'
+import { useOrganizationSettings } from '@/features/settings/api/use-organization-settings'
 import { getStudentFullName } from '@/features/students/format'
 import { StudentCombobox } from '@/features/students/student-combobox'
 import { formatDate } from '@/features/teachers/format'
@@ -95,6 +100,9 @@ function NumberInput({
  * Creates a payment (with an optional fixed student, e.g. from the student
  * profile) or edits an existing one when `payment` is passed.
  */
+// Значение Select для «длительность не указана»
+const NO_DURATION = 'none'
+
 export function PaymentFormDialog({
 	open,
 	onOpenChange,
@@ -146,6 +154,18 @@ export function PaymentFormDialog({
 		null
 	)
 
+	const settings = useOrganizationSettings()
+	const savedLessonDuration = payment?.lessonDuration ?? undefined
+	const durationOptions = useMemo(
+		() => [
+			{ value: NO_DURATION, label: 'Не указана' },
+			...getLessonDurationOptions(
+				settings.data?.lessonDurations ?? FALLBACK_LESSON_DURATIONS,
+				savedLessonDuration
+			)
+		],
+		[settings.data?.lessonDurations, savedLessonDuration]
+	)
 	const [studentId, amount, lessonsCount] = useWatch({
 		control: form.control,
 		name: ['studentId', 'amount', 'lessonsCount']
@@ -196,6 +216,9 @@ export function PaymentFormDialog({
 		}
 		if (!form.getFieldState('method').isDirty) {
 			form.setValue('method', lastPayment.method)
+		}
+		if (!form.getFieldState('lessonDuration').isDirty) {
+			form.setValue('lessonDuration', lastPayment.lessonDuration)
 		}
 	}, [open, lastPayment, studentId, form])
 
@@ -440,6 +463,67 @@ export function PaymentFormDialog({
 										: formatMoney(lessonPrice)}
 								</span>
 							</p>
+
+							<Controller
+								name='lessonDuration'
+								control={form.control}
+								render={({ field }) => (
+									<Field>
+										<FieldLabel htmlFor={field.name}>
+											Длительность занятий
+										</FieldLabel>
+										<Select
+											items={durationOptions}
+											value={
+												field.value === null
+													? NO_DURATION
+													: String(field.value)
+											}
+											onValueChange={value =>
+												field.onChange(
+													!value ||
+														value === NO_DURATION
+														? null
+														: Number(value)
+												)
+											}
+										>
+											<SelectTrigger
+												id={field.name}
+												className='h-10 w-full sm:w-1/2'
+											>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent
+												alignItemWithTrigger={false}
+											>
+												<SelectGroup>
+													{durationOptions.map(
+														option => (
+															<SelectItem
+																key={
+																	option.value
+																}
+																value={
+																	option.value
+																}
+															>
+																{option.label}
+															</SelectItem>
+														)
+													)}
+												</SelectGroup>
+											</SelectContent>
+										</Select>
+										<FieldDescription>
+											Необязательно. Если урок другой
+											длительности, форма занятия
+											предупредит — списание всё равно
+											одно занятие.
+										</FieldDescription>
+									</Field>
+								)}
+							/>
 
 							{debts.length > 0 ? (
 								<div

@@ -33,6 +33,13 @@ export interface PaymentResponse {
 	 */
 	lessonsCount: number | null
 	/**
+	 * Lesson duration (minutes) of the package; null if not specified.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 * @nullable
+	 */
+	lessonDuration: number | null
+	/**
 	 * Lessons held on credit that were settled from this payment package.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991

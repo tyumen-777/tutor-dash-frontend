@@ -29,4 +29,22 @@ export interface OrganizationSettingsResponse {
 	lowBalanceNotifyAt: number | null
 	/** Send the student a Telegram message after each held lesson with the lessons left. */
 	notifyLessonCompleted: boolean
+	/**
+	 * Lesson durations (minutes) enabled in the school, ascending.
+	 * @items.minimum -9007199254740991
+	 * @items.maximum 9007199254740991
+	 */
+	lessonDurations: number[]
+	/**
+	 * Duration preselected in the lesson form.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 */
+	defaultLessonDuration: number
+	/**
+	 * All durations a school can enable.
+	 * @items.minimum -9007199254740991
+	 * @items.maximum 9007199254740991
+	 */
+	supportedLessonDurations: number[]
 }

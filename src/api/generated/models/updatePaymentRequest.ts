@@ -24,6 +24,13 @@ export interface UpdatePaymentRequest {
 	 */
 	lessonsCount?: number
 	/**
+	 * Lesson duration (minutes) the package was sold for; null = not specified. Informational: the lesson form warns about a mismatch, deduction is still one lesson.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 * @nullable
+	 */
+	lessonDuration?: number | null
+	/**
 	 * Payment date (YYYY-MM-DD).
 	 * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
 	 */

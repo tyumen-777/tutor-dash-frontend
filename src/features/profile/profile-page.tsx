@@ -14,7 +14,7 @@ export default function ProfilePage() {
 	const { data: session } = useBackendAuthControllerMe()
 
 	return (
-		<div className='container mx-auto flex max-w-3xl flex-col gap-6 py-10'>
+		<div className='@container container mx-auto flex flex-col gap-6 py-10'>
 			<div className='space-y-1'>
 				<h1 className='text-2xl font-semibold'>Профиль</h1>
 				<p className='text-muted-foreground text-sm'>
@@ -23,23 +23,27 @@ export default function ProfilePage() {
 				</p>
 			</div>
 
-			{profile ? (
-				<PersonalDataCard profile={profile} />
-			) : isError ? (
-				<p role='alert' className='text-destructive text-sm'>
-					Не удалось загрузить профиль. Обновите страницу или
-					попробуйте позже.
-				</p>
-			) : (
-				<Skeleton className='h-72' />
-			)}
+			{/* Как на /settings/school: колонки по ширине области контента,
+			    CSS columns — короткие карточки встают друг под другом */}
+			<div className='gap-6 *:mb-6 *:break-inside-avoid @3xl:columns-2 @6xl:columns-3'>
+				{profile ? (
+					<PersonalDataCard profile={profile} />
+				) : isError ? (
+					<p role='alert' className='text-destructive text-sm'>
+						Не удалось загрузить профиль. Обновите страницу или
+						попробуйте позже.
+					</p>
+				) : (
+					<Skeleton className='h-72' />
+				)}
 
-			{session && session.organizations.length > 0 ? (
-				<OrganizationsCard session={session} />
-			) : null}
+				{session && session.organizations.length > 0 ? (
+					<OrganizationsCard session={session} />
+				) : null}
 
-			<ChangePasswordCard />
-			<SessionsCard />
+				<ChangePasswordCard />
+				<SessionsCard />
+			</div>
 		</div>
 	)
 }
