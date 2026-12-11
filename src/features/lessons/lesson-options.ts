@@ -1,4 +1,4 @@
-import { formatPayShare } from './missed-pay'
+import { PAY_ROUNDING_STEP, formatPayShare } from './missed-pay'
 import type {
 	LessonResponse,
 	LessonResponseStatus
@@ -84,10 +84,13 @@ export function getLessonDurationOptions(
 
 /**
  * Teacher pay for a lesson, mirroring the backend: anything but 60 minutes is
- * paid pro rata from the hourly rate and rounded up to 10.
+ * paid pro rata from the hourly rate and rounded up to PAY_ROUNDING_STEP.
  */
 export function calculateTeacherPay(hourlyRate: number, durationMin: number) {
 	if (durationMin === 60) return hourlyRate
 
-	return Math.ceil((hourlyRate * durationMin) / 60 / 10) * 10
+	return (
+		Math.ceil((hourlyRate * durationMin) / 60 / PAY_ROUNDING_STEP) *
+		PAY_ROUNDING_STEP
+	)
 }

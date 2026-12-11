@@ -61,6 +61,7 @@ import {
 } from './lesson-options'
 import {
 	FALLBACK_MISSED_PAY_SHARE,
+	PAY_ROUNDING_STEP,
 	calculateMissedPay,
 	formatPayShare
 } from './missed-pay'
@@ -812,13 +813,15 @@ export function LessonFormDialog({
 										{' '}
 										· пропуск,{' '}
 										{formatPayShare(missedPayShare)},
-										округление вверх до 10 ₽
+										округление вверх до {PAY_ROUNDING_STEP}{' '}
+										₽
 									</span>
 								) : durationMin && durationMin !== 60 ? (
 									<span className='text-muted-foreground'>
 										{' '}
 										· ставка / 60 × {durationMin},
-										округление вверх до 10 ₽
+										округление вверх до {PAY_ROUNDING_STEP}{' '}
+										₽
 									</span>
 								) : null}
 							</p>

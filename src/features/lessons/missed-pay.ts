@@ -1,5 +1,8 @@
 import type { MissedLessonPayShare } from '@/api/generated/models'
 
+// Шаг округления оплаты вверх, как PAY_ROUNDING_STEP на бэкенде
+export const PAY_ROUNDING_STEP = 5
+
 // Пока настройки школы не загрузились — значение по умолчанию бэкенда
 export const FALLBACK_MISSED_PAY_SHARE: MissedLessonPayShare = {
 	numerator: 2,
@@ -28,7 +31,7 @@ export function formatPayShare(share: MissedLessonPayShare) {
 }
 
 /**
- * Same as the backend: rate × minutes × share, rounded up to 10.
+ * Same as the backend: rate × minutes × share, rounded up to PAY_ROUNDING_STEP.
  * Multiplies first and divides once so 2/3 of 1500 is exactly 1000.
  */
 export function calculateMissedPay(
@@ -37,7 +40,7 @@ export function calculateMissedPay(
 	share: MissedLessonPayShare
 ) {
 	const units = Math.round(hourlyRate * 100) * durationMin * share.numerator
-	const divisor = 60 * share.denominator * 10 * 100
+	const divisor = 60 * share.denominator * PAY_ROUNDING_STEP * 100
 
-	return Math.ceil(units / divisor) * 10
+	return Math.ceil(units / divisor) * PAY_ROUNDING_STEP
 }

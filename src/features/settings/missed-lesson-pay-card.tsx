@@ -43,6 +43,7 @@ import type {
 } from '@/api/generated/models'
 import {
 	MISSED_PAY_PRESETS,
+	PAY_ROUNDING_STEP,
 	calculateMissedPay,
 	shareKey
 } from '@/features/lessons/missed-pay'
@@ -149,7 +150,7 @@ export function MissedLessonPayCard({
 					Если ученик не пришёл без предупреждения, занятие отмечают
 					как пропущенное. С абонемента списывается одно занятие, а
 					преподавателю начисляется часть ставки с округлением вверх
-					до 10.
+					до {PAY_ROUNDING_STEP} ₽.
 				</CardDescription>
 			</CardHeader>
 
