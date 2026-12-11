@@ -5,6 +5,7 @@
  * API documentation for EduDash
  * OpenAPI spec version: 1.0
  */
+import type { LessonAttendance } from './lessonAttendance'
 
 /**
  * Fields of a held lesson to change. The student cannot be changed: cancel the lesson and register a new one instead.
@@ -26,6 +27,7 @@ export interface UpdateLessonRequest {
 	 * @maximum 9007199254740991
 	 */
 	durationMin?: number
+	attendance?: LessonAttendance
 	/**
 	 * Lesson topic; an empty string clears it.
 	 * @maxLength 500

@@ -20,6 +20,12 @@ export type DashboardSummaryResponseLessons = {
 	 */
 	completedCount: number
 	/**
+	 * Completed lessons this month the student missed without warning (included in completedCount).
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 */
+	missedCount: number
+	/**
 	 * Canceled lessons this month.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991

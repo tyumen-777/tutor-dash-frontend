@@ -19,6 +19,12 @@ export type LessonListResponseSummary = {
 	/** Sum credited to teachers for held lessons matching the filters, as a decimal string. */
 	teacherPayTotal: string
 	/**
+	 * Held lessons matching the filters that the student missed.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 */
+	missedCount: number
+	/**
 	 * Canceled lessons matching the filters.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991

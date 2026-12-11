@@ -39,6 +39,7 @@ import {
 } from './api/use-organization-settings'
 import { LessonDurationsCard } from './lesson-durations-card'
 import { LowBalanceNotifyCard } from './low-balance-notify-card'
+import { MissedLessonPayCard } from './missed-lesson-pay-card'
 import {
 	type OrganizationFormValues,
 	organizationFormSchema,
@@ -327,6 +328,15 @@ export default function SettingsPage() {
 					<LessonDurationsCard
 						// Сбрасываем черновик после сохранения
 						key={`${settings.lessonDurations.join(',')}-${settings.defaultLessonDuration}`}
+						settings={settings}
+						canManage={canManage}
+					/>
+				) : null}
+
+				{settings ? (
+					<MissedLessonPayCard
+						// Сбрасываем черновик после сохранения
+						key={`${settings.missedLessonPayShare.numerator}/${settings.missedLessonPayShare.denominator}`}
 						settings={settings}
 						canManage={canManage}
 					/>

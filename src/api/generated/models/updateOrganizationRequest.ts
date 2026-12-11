@@ -5,6 +5,7 @@
  * API documentation for EduDash
  * OpenAPI spec version: 1.0
  */
+import type { MissedLessonPayShare } from './missedLessonPayShare'
 
 /**
  * School details to change. Currency and slug are read-only.
@@ -41,4 +42,5 @@ export interface UpdateOrganizationRequest {
 	 * @maximum 9007199254740991
 	 */
 	defaultLessonDuration?: number
+	missedLessonPayShare?: MissedLessonPayShare
 }

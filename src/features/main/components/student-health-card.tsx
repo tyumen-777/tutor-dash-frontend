@@ -12,6 +12,17 @@ import {
 
 import type { DashboardSummaryResponse } from '@/api/generated/models'
 
+// «2 · 4%» — пропуски среди проведённых (они входят в completedCount)
+function formatNoShow(lessons: DashboardSummaryResponse['lessons']) {
+	if (lessons.completedCount === 0) return '0'
+
+	const percent = Math.round(
+		(lessons.missedCount / lessons.completedCount) * 100
+	)
+
+	return `${lessons.missedCount} · ${percent}%`
+}
+
 export function StudentHealthCard({
 	summary
 }: {
@@ -45,8 +56,19 @@ export function StudentHealthCard({
 						</p>
 					</div>
 					<div className='rounded-md bg-white p-3'>
-						<p className='text-xs text-[#66715F]'>No-show</p>
-						<p className='font-mono text-xl font-semibold'>—</p>
+						<p className='text-xs text-[#66715F]'>
+							Неявки за месяц
+						</p>
+						<p
+							className='font-mono text-xl font-semibold'
+							title={
+								summary
+									? `Пропущено без предупреждения: ${summary.lessons.missedCount} из ${summary.lessons.completedCount} проведённых занятий`
+									: undefined
+							}
+						>
+							{summary ? formatNoShow(summary.lessons) : '—'}
+						</p>
 					</div>
 				</div>
 				<Button

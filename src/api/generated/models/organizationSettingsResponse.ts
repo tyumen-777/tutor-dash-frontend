@@ -5,6 +5,7 @@
  * API documentation for EduDash
  * OpenAPI spec version: 1.0
  */
+import type { OrganizationSettingsResponseMissedLessonPayShare } from './organizationSettingsResponseMissedLessonPayShare'
 
 /**
  * School details shown on the settings page.
@@ -41,6 +42,8 @@ export interface OrganizationSettingsResponse {
 	 * @maximum 9007199254740991
 	 */
 	defaultLessonDuration: number
+	/** Share of the hourly rate paid to the teacher for a lesson the student missed; the student is charged one lesson. */
+	missedLessonPayShare: OrganizationSettingsResponseMissedLessonPayShare
 	/**
 	 * All durations a school can enable.
 	 * @items.minimum -9007199254740991

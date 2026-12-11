@@ -5,6 +5,7 @@
  * API documentation for EduDash
  * OpenAPI spec version: 1.0
  */
+import type { LessonAttendance } from './lessonAttendance'
 
 /**
  * Payload for registering a held lesson. Deducts one lesson from the student and credits the teacher.
@@ -41,4 +42,5 @@ export interface CreateLessonRequest {
 	 * @maxLength 2000
 	 */
 	homework?: string
+	attendance?: LessonAttendance
 }

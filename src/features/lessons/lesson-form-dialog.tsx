@@ -39,6 +39,7 @@ import {
 	getBrowserTimezone,
 	schoolNow
 } from '@/lib/school-time'
+import { cn } from '@/lib/utils'
 
 import { useCreateLesson, useUpdateLesson } from './api/use-lesson-mutations'
 import {
@@ -58,6 +59,11 @@ import {
 	formatDuration,
 	getLessonDurationOptions
 } from './lesson-options'
+import {
+	FALLBACK_MISSED_PAY_SHARE,
+	calculateMissedPay,
+	formatPayShare
+} from './missed-pay'
 import {
 	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
@@ -90,6 +96,11 @@ import { useTeachers } from '@/features/teachers/api/use-teachers'
  * With `ownTeacher` the lesson is registered for that teacher only (a teacher
  * in their cabinet). A teacher-only member edits just topic and homework.
  */
+const ATTENDANCE_OPTIONS = [
+	{ value: 'ATTENDED', label: 'Проведено' },
+	{ value: 'MISSED', label: 'Ученик не пришёл' }
+] as const
+
 export function LessonFormDialog({
 	lesson,
 	ownTeacher,
@@ -190,9 +201,9 @@ export function LessonFormDialog({
 		)
 	}, [teachers.data, lesson, ownTeacher])
 
-	const [studentId, teacherId, durationMin] = useWatch({
+	const [studentId, teacherId, durationMin, attendance] = useWatch({
 		control: form.control,
-		name: ['studentId', 'teacherId', 'durationMin']
+		name: ['studentId', 'teacherId', 'durationMin', 'attendance']
 	})
 	const selectedStudent =
 		pickedStudent && pickedStudent.id === studentId ? pickedStudent : null
@@ -224,9 +235,21 @@ export function LessonFormDialog({
 	const selectedTeacher = teacherOptions.find(
 		option => option.value === teacherId
 	)
+	const missed = attendance === 'MISSED'
+	// Отмеченный ранее пропуск хранит свою долю; новый — по настройке школы
+	const missedPayShare =
+		lesson?.attendance === 'MISSED' && lesson.missedPayShare
+			? lesson.missedPayShare
+			: (settings.data?.missedLessonPayShare ?? FALLBACK_MISSED_PAY_SHARE)
 	const teacherPay =
 		selectedTeacher && durationMin
-			? calculateTeacherPay(selectedTeacher.hourlyRate, durationMin)
+			? missed
+				? calculateMissedPay(
+						selectedTeacher.hourlyRate,
+						durationMin,
+						missedPayShare
+					)
+				: calculateTeacherPay(selectedTeacher.hourlyRate, durationMin)
 			: null
 	// Без оплаченного остатка занятие проводится в долг и спишется со следующей оплаты
 	const onCredit =
@@ -371,10 +394,14 @@ export function LessonFormDialog({
 			{ data: toCreateLessonRequest(values, timezone) },
 			{
 				onSuccess: lesson => {
+					const title =
+						lesson.attendance === 'MISSED'
+							? 'Пропуск отмечен'
+							: 'Занятие внесено'
 					toast.success(
 						lesson.teacherPay
-							? `Занятие внесено, преподавателю начислено ${formatMoney(lesson.teacherPay, lesson.currency)}`
-							: 'Занятие внесено'
+							? `${title}, преподавателю начислено ${formatMoney(lesson.teacherPay, lesson.currency)}`
+							: title
 					)
 					handleOpenChange(false)
 				},
@@ -691,6 +718,63 @@ export function LessonFormDialog({
 								/>
 							</div>
 
+							<Controller
+								name='attendance'
+								control={form.control}
+								render={({ field }) => (
+									<Field>
+										<FieldLabel id='lesson-attendance-label'>
+											Посещение
+										</FieldLabel>
+										<div
+											role='radiogroup'
+											aria-labelledby='lesson-attendance-label'
+											className='bg-muted grid grid-cols-2 gap-1 rounded-lg p-1'
+										>
+											{ATTENDANCE_OPTIONS.map(option => {
+												const checked =
+													field.value === option.value
+												return (
+													<button
+														key={option.value}
+														type='button'
+														role='radio'
+														aria-checked={checked}
+														disabled={topicOnly}
+														onClick={() =>
+															field.onChange(
+																option.value
+															)
+														}
+														className={cn(
+															'h-9 rounded-md px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+															!checked
+																? 'text-muted-foreground hover:text-foreground'
+																: option.value ===
+																	  'MISSED'
+																	? 'bg-amber-100 text-amber-900 shadow-sm dark:bg-amber-950 dark:text-amber-300'
+																	: 'bg-background shadow-sm'
+														)}
+													>
+														{option.label}
+													</button>
+												)
+											})}
+										</div>
+										{missed ? (
+											<FieldDescription>
+												Ученик не пришёл без
+												предупреждения: с абонемента
+												спишется одно занятие,
+												преподавателю —{' '}
+												{formatPayShare(missedPayShare)}
+												.
+											</FieldDescription>
+										) : null}
+									</Field>
+								)}
+							/>
+
 							{durationMismatch ? (
 								<p
 									role='status'
@@ -723,7 +807,14 @@ export function LessonFormDialog({
 										? '—'
 										: formatMoney(teacherPay)}
 								</span>
-								{durationMin && durationMin !== 60 ? (
+								{missed ? (
+									<span className='text-muted-foreground'>
+										{' '}
+										· пропуск,{' '}
+										{formatPayShare(missedPayShare)},
+										округление вверх до 10 ₽
+									</span>
+								) : durationMin && durationMin !== 60 ? (
 									<span className='text-muted-foreground'>
 										{' '}
 										· ставка / 60 × {durationMin},

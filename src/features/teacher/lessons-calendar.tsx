@@ -7,17 +7,13 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { ru } from 'react-day-picker/locale'
 
-import { Badge } from '@/components/ui/badge'
 import { Calendar } from '@/components/ui/calendar'
 
 import { formatMoney } from '@/lib/format-money'
 import { schoolToday, toSchoolTime } from '@/lib/school-time'
 
 import type { LessonResponse } from '@/api/generated/models'
-import {
-	LESSON_STATUS_BADGE_VARIANTS,
-	LESSON_STATUS_LABELS
-} from '@/features/lessons/lesson-options'
+import { LessonStatusBadge } from '@/features/lessons/lesson-status-badge'
 import { getStudentFullName } from '@/features/students/format'
 
 const DAY_FORMAT = 'YYYY-MM-DD'
@@ -109,19 +105,7 @@ export function LessonsCalendar({
 												—
 											</span>
 										)}
-										<Badge
-											variant={
-												LESSON_STATUS_BADGE_VARIANTS[
-													lesson.status
-												]
-											}
-										>
-											{
-												LESSON_STATUS_LABELS[
-													lesson.status
-												]
-											}
-										</Badge>
+										<LessonStatusBadge lesson={lesson} />
 									</div>
 									<div className='flex flex-wrap items-center justify-between gap-2 text-sm leading-5 text-[#3D453D]'>
 										<span className='flex items-center gap-2'>

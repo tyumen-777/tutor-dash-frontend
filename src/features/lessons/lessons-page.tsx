@@ -267,7 +267,13 @@ export default function LessonsPage() {
 				>
 					<Stat
 						label='Проведено занятий'
-						value={summary ? String(summary.lessonsCount) : '—'}
+						value={
+							summary
+								? summary.missedCount
+									? `${summary.lessonsCount} · пропусков ${summary.missedCount}`
+									: String(summary.lessonsCount)
+								: '—'
+						}
 					/>
 					<Stat
 						label={

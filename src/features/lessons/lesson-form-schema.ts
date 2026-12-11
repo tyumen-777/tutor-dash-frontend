@@ -20,7 +20,9 @@ const lessonFieldsSchema = z.object({
 	// Список вариантов задаёт школа; бэкенд проверяет, что длительность включена
 	durationMin: z.number({ error: 'Выберите длительность' }).int().positive(),
 	topic: z.string().trim().max(500, 'Не более 500 символов'),
-	homework: z.string().trim().max(2000, 'Не более 2000 символов')
+	homework: z.string().trim().max(2000, 'Не более 2000 символов'),
+	// Пропуск без предупреждения: занятие списывается, преподавателю — доля ставки
+	attendance: z.enum(['ATTENDED', 'MISSED'])
 })
 
 export type LessonFormValues = z.infer<typeof lessonFieldsSchema>
@@ -67,7 +69,8 @@ export function getCreateDefaultValues(
 		time: now.subtract(1, 'hour').startOf('hour').format('HH:mm'),
 		durationMin,
 		topic: '',
-		homework: ''
+		homework: '',
+		attendance: 'ATTENDED'
 	}
 }
 
@@ -84,7 +87,8 @@ export function getEditDefaultValues(
 		time: startsAt.format('HH:mm'),
 		durationMin: lesson.durationMin,
 		topic: lesson.topic ?? '',
-		homework: lesson.homework ?? ''
+		homework: lesson.homework ?? '',
+		attendance: lesson.attendance ?? 'ATTENDED'
 	}
 }
 
@@ -101,6 +105,7 @@ export function toUpdateLessonRequest(
 			timezone
 		).toISOString(),
 		durationMin: values.durationMin,
+		attendance: values.attendance,
 		topic: values.topic,
 		homework: values.homework
 	}
@@ -119,6 +124,7 @@ export function toCreateLessonRequest(
 			timezone
 		).toISOString(),
 		durationMin: values.durationMin,
+		attendance: values.attendance,
 		topic: values.topic || undefined,
 		homework: values.homework || undefined
 	}

@@ -19,10 +19,7 @@ import { type DataTableFeatures } from '@/lib/data-table-features'
 import { formatMoney } from '@/lib/format-money'
 import { toSchoolTime } from '@/lib/school-time'
 
-import {
-	LESSON_STATUS_BADGE_VARIANTS,
-	LESSON_STATUS_LABELS
-} from './lesson-options'
+import { LessonStatusBadge } from './lesson-status-badge'
 import type { LessonResponse } from '@/api/generated/models'
 import { getStudentFullName } from '@/features/students/format'
 
@@ -162,13 +159,7 @@ export function getColumns({
 			header: 'Статус',
 			cell: ({ row }) => (
 				<div className='max-w-56 min-w-44 whitespace-normal'>
-					<Badge
-						variant={
-							LESSON_STATUS_BADGE_VARIANTS[row.original.status]
-						}
-					>
-						{LESSON_STATUS_LABELS[row.original.status]}
-					</Badge>
+					<LessonStatusBadge lesson={row.original} />
 					{row.original.debt &&
 					row.original.status === 'COMPLETED' ? (
 						<Badge

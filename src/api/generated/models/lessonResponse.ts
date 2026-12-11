@@ -5,8 +5,10 @@
  * API documentation for EduDash
  * OpenAPI spec version: 1.0
  */
+import type { LessonAttendance } from './lessonAttendance'
 import type { LessonResponseDebt } from './lessonResponseDebt'
 import type { LessonResponseDeletedBy } from './lessonResponseDeletedBy'
+import type { LessonResponseMissedPayShare } from './lessonResponseMissedPayShare'
 import type { LessonResponseStatus } from './lessonResponseStatus'
 import type { LessonResponseStudent } from './lessonResponseStudent'
 import type { LessonResponseTeacher } from './lessonResponseTeacher'
@@ -50,6 +52,13 @@ export interface LessonResponse {
 	 * @nullable
 	 */
 	teacherPay: string | null
+	/** Whether the student attended or missed the lesson; null for lessons without a student. */
+	attendance: LessonAttendance | null
+	/**
+	 * Share of the rate paid to the teacher for a missed lesson, fixed when it was marked missed; null when paid in full.
+	 * @nullable
+	 */
+	missedPayShare: LessonResponseMissedPayShare
 	/**
 	 * Teacher payout (SALARY expense) that paid for the lesson; null while unpaid.
 	 * @nullable

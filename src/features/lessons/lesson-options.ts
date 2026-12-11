@@ -1,4 +1,8 @@
-import type { LessonResponseStatus } from '@/api/generated/models'
+import { formatPayShare } from './missed-pay'
+import type {
+	LessonResponse,
+	LessonResponseStatus
+} from '@/api/generated/models'
 
 export const LESSON_STATUS_LABELS: Record<LessonResponseStatus, string> = {
 	SCHEDULED: 'Запланировано',
@@ -17,6 +21,33 @@ export const LESSON_STATUS_BADGE_VARIANTS: Record<
 	CANCELED: 'outline',
 	RESCHEDULED: 'warning',
 	DELETED: 'destructive'
+}
+
+/**
+ * Status badge of a lesson: a held lesson the student missed shows as
+ * «Пропуск» — it is deducted and paid like a held one, at a share of the rate.
+ */
+export function getLessonStatusBadge(
+	lesson: Pick<LessonResponse, 'status' | 'attendance' | 'missedPayShare'>
+): {
+	label: string
+	variant: (typeof LESSON_STATUS_BADGE_VARIANTS)[LessonResponseStatus]
+	title?: string
+} {
+	if (lesson.status === 'COMPLETED' && lesson.attendance === 'MISSED') {
+		return {
+			label: 'Пропуск',
+			variant: 'warning',
+			title: lesson.missedPayShare
+				? `Ученик не пришёл: занятие списано, преподавателю — ${formatPayShare(lesson.missedPayShare)}`
+				: 'Ученик не пришёл: занятие списано'
+		}
+	}
+
+	return {
+		label: LESSON_STATUS_LABELS[lesson.status],
+		variant: LESSON_STATUS_BADGE_VARIANTS[lesson.status]
+	}
 }
 
 // Пока занятия только вносятся по факту — фильтруем по этим двум статусам
