@@ -324,7 +324,8 @@ export function LessonFormDialog({
 			hasMessage(apiError, 'already has a lesson')
 		) {
 			form.setError('time', {
-				message: 'У преподавателя уже есть занятие в это время'
+				message:
+					'В это время уже есть занятие. Если оно запланировано, отметьте его в календаре'
 			})
 			return
 		}

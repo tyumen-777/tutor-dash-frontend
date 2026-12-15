@@ -15,6 +15,7 @@ import { formatMoney } from '@/lib/format-money'
 import { schoolToday } from '@/lib/school-time'
 
 import { useMyEarnings, useMyTeacher } from './api/use-me'
+import { UpcomingLessons } from './upcoming-lessons'
 import type {
 	MyEarningsResponse,
 	TeacherResponse
@@ -225,6 +226,10 @@ function CabinetBody({ teacher }: { teacher: TeacherResponse }) {
 
 			<div className='grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]'>
 				<div className='grid min-w-0 gap-4'>
+					<UpcomingLessons
+						teacherId={teacher.id}
+						timezone={timezone}
+					/>
 					<Schedule
 						lessons={lessons.data}
 						timezone={timezone}

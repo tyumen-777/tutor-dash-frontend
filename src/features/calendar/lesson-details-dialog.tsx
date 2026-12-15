@@ -131,15 +131,19 @@ export function LessonDetailsDialog({
 			<DialogContent className='max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md'>
 				<DialogHeader className='pr-8'>
 					<DialogTitle>
-						{lesson.student ? (
+						{!lesson.student ? (
+							'Без ученика'
+						) : isTeacherOnly && !student ? (
+							// На замене ученик не закреплён за преподавателем,
+							// и его карточка не откроется
+							getStudentFullName(lesson.student)
+						) : (
 							<Link
 								href={`/student/${lesson.student.id}`}
 								className='hover:underline'
 							>
 								{getStudentFullName(lesson.student)}
 							</Link>
-						) : (
-							'Без ученика'
 						)}
 					</DialogTitle>
 					<DialogDescription>

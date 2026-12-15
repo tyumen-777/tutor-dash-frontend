@@ -72,17 +72,12 @@ export function CalendarList({
 															)
 														: 'Без ученика'}
 												</span>
-												{showTeacher ? (
-													<span className='block truncate text-xs opacity-80'>
-														{
-															lesson.teacher
-																.fullName
-														}
-													</span>
-												) : null}
-											</span>
-											<span className='shrink-0 text-xs'>
-												{LESSON_STATE_LABELS[state]}
+												<span className='block truncate text-xs opacity-80'>
+													{showTeacher
+														? `${lesson.teacher.fullName} · `
+														: ''}
+													{LESSON_STATE_LABELS[state]}
+												</span>
 											</span>
 										</button>
 									</li>

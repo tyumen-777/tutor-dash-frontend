@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/ru'
 import { ChevronLeft, ChevronRight, CircleAlert, Plus } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -43,16 +43,15 @@ import {
 	type LessonState
 } from './calendar-layout'
 import { CalendarList } from './calendar-list'
-import { LessonDetailsDialog } from './lesson-details-dialog'
+import { LessonDialogs } from './lesson-dialogs'
 import { type LessonSlot, PlanLessonDialog } from './plan-lesson-dialog'
+import { useSchoolClock } from './use-school-clock'
 import type { LessonResponse } from '@/api/generated/models'
 import {
 	useCanManageLessons,
 	useIsTeacherOnly,
 	useSchoolTimezone
 } from '@/features/auth/api/use-organization-role'
-import { CancelLessonDialog } from '@/features/lessons/cancel-lesson-dialog'
-import { LessonFormDialog } from '@/features/lessons/lesson-form-dialog'
 import { useTeachers } from '@/features/teachers/api/use-teachers'
 
 const ALL = 'all'
@@ -63,24 +62,8 @@ const VIEWS: { value: CalendarView; label: string }[] = [
 
 type DialogState =
 	| { type: 'plan'; slot?: LessonSlot }
-	| {
-			type: 'details' | 'reschedule' | 'edit' | 'cancel'
-			lesson: LessonResponse
-	  }
+	| { type: 'lesson'; lesson: LessonResponse }
 	| null
-
-/** Current time on the school clock, updated every minute. */
-function useSchoolClock(timezone: string) {
-	const [now, setNow] = useState(() => dayjs())
-
-	useEffect(() => {
-		const timer = setInterval(() => setNow(dayjs()), 60_000)
-
-		return () => clearInterval(timer)
-	}, [])
-
-	return now.tz(timezone)
-}
 
 export default function CalendarPage() {
 	const router = useRouter()
@@ -354,7 +337,7 @@ export default function CalendarPage() {
 					now={now}
 					showTeacher={showTeacher}
 					onLessonClick={lesson =>
-						setDialog({ type: 'details', lesson })
+						setDialog({ type: 'lesson', lesson })
 					}
 				/>
 			) : (
@@ -364,7 +347,7 @@ export default function CalendarPage() {
 					now={now}
 					showTeacher={showTeacher && filters.view === 'week'}
 					onLessonClick={lesson =>
-						setDialog({ type: 'details', lesson })
+						setDialog({ type: 'lesson', lesson })
 					}
 					onSlotClick={canManage ? handleSlotClick : undefined}
 				/>
@@ -392,36 +375,8 @@ export default function CalendarPage() {
 			{dialog?.type === 'plan' ? (
 				<PlanLessonDialog slot={dialog.slot} onClose={closeDialog} />
 			) : null}
-			{dialog?.type === 'reschedule' ? (
-				<PlanLessonDialog
-					lesson={dialog.lesson}
-					onClose={closeDialog}
-				/>
-			) : null}
-			{dialog?.type === 'details' ? (
-				<LessonDetailsDialog
-					lesson={dialog.lesson}
-					onClose={closeDialog}
-					onReschedule={() =>
-						setDialog({ ...dialog, type: 'reschedule' })
-					}
-					onEdit={() => setDialog({ ...dialog, type: 'edit' })}
-					onCancel={() => setDialog({ ...dialog, type: 'cancel' })}
-				/>
-			) : null}
-			{dialog?.type === 'edit' ? (
-				<LessonFormDialog
-					lesson={dialog.lesson}
-					open
-					onOpenChange={open => (open ? undefined : closeDialog())}
-				/>
-			) : null}
-			{dialog?.type === 'cancel' ? (
-				<CancelLessonDialog
-					lesson={dialog.lesson}
-					open
-					onOpenChange={open => (open ? undefined : closeDialog())}
-				/>
+			{dialog?.type === 'lesson' ? (
+				<LessonDialogs lesson={dialog.lesson} onClose={closeDialog} />
 			) : null}
 		</div>
 	)
