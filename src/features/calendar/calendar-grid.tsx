@@ -16,7 +16,9 @@ import {
 import type { LessonResponse } from '@/api/generated/models'
 import { getStudentFullName } from '@/features/students/format'
 
-const HOUR_HEIGHT = 64
+// 30 минут вмещают две строки текста: имя и время
+const HOUR_HEIGHT = 80
+const SHORT_LESSON_MIN = 30
 
 export type CalendarColumn = {
 	key: string
@@ -151,6 +153,9 @@ export function CalendarGrid({
 										lesson,
 										timezone
 									)
+									// Преподаватель короткого занятия — в подсказке
+									const isShort =
+										lesson.durationMin <= SHORT_LESSON_MIN
 
 									return (
 										<button
@@ -171,24 +176,29 @@ export function CalendarGrid({
 												width: `calc(${100 / lanes}% - 4px)`
 											}}
 											className={cn(
-												'absolute flex flex-col overflow-hidden rounded-md border px-1.5 py-0.5 text-left text-xs leading-4 hover:z-10 hover:shadow-md focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none',
+												'absolute flex flex-col overflow-hidden rounded-md border px-1.5 text-left text-xs leading-4 hover:z-10 hover:shadow-md focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none',
+												!isShort && 'py-0.5',
 												LESSON_STATE_STYLES[state]
 											)}
 										>
-											<span className='truncate font-medium'>
+											<span className='shrink-0 truncate font-medium'>
 												{student}
 											</span>
-											<span className='truncate tabular-nums'>
-												{time}
-												{lesson.scheduleRuleId ? (
+											<span className='shrink-0 truncate tabular-nums'>
+												{/* В узкой карточке помещается только начало */}
+												{lanes > 1
+													? time.split('–')[0]
+													: time}
+												{lesson.scheduleRuleId &&
+												lanes === 1 ? (
 													<Repeat
 														aria-hidden
 														className='ml-1 inline size-3 opacity-60'
 													/>
 												) : null}
 											</span>
-											{showTeacher ? (
-												<span className='truncate opacity-80'>
+											{showTeacher && !isShort ? (
+												<span className='shrink-0 truncate opacity-80'>
 													{lesson.teacher.fullName}
 												</span>
 											) : null}
