@@ -15,6 +15,7 @@ import {
 import { getMeControllerGetEarningsQueryKey } from '@/api/generated/me/me'
 import type { LessonResponse } from '@/api/generated/models'
 import { getPayoutsControllerGetReportQueryKey } from '@/api/generated/payouts/payouts'
+import { getScheduleRulesControllerListRulesQueryKey } from '@/api/generated/schedule-rules/schedule-rules'
 import {
 	getStudentsControllerGetStudentBalanceQueryKey,
 	getStudentsControllerGetStudentQueryKey,
@@ -34,6 +35,8 @@ function useLessonCache() {
 		Promise.all(
 			[
 				getLessonsControllerListLessonsQueryKey(),
+				// Отменённое занятие могло освободить дату в расписании
+				getScheduleRulesControllerListRulesQueryKey(),
 				getPayoutsControllerGetReportQueryKey(),
 				getMeControllerGetEarningsQueryKey(),
 				getStudentsControllerListStudentsQueryKey(),

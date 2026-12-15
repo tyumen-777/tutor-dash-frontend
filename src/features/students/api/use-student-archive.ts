@@ -10,6 +10,7 @@ import {
 	useStudentsControllerDeleteStudent,
 	useStudentsControllerRestoreStudent
 } from '@/api/generated/students/students'
+import { useScheduleCache } from '@/features/schedule/api/use-schedule'
 
 /**
  * Archiving changes the student lists (active / archive tabs), the card and
@@ -17,15 +18,17 @@ import {
  */
 function useStudentStatusCache() {
 	const queryClient = useQueryClient()
+	const refreshSchedule = useScheduleCache()
 
 	return (id: string) =>
-		Promise.all(
-			[
+		Promise.all([
+			// Архив отменяет будущие занятия; обзор обновится здесь же
+			refreshSchedule(),
+			...[
 				getStudentsControllerListStudentsQueryKey(),
-				getStudentsControllerGetStudentQueryKey(id),
-				getDashboardControllerGetSummaryQueryKey()
+				getStudentsControllerGetStudentQueryKey(id)
 			].map(queryKey => queryClient.invalidateQueries({ queryKey }))
-		)
+		])
 }
 
 export function useArchiveStudent() {

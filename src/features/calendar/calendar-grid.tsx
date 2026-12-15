@@ -1,6 +1,7 @@
 'use client'
 
 import type { Dayjs } from 'dayjs'
+import { Repeat } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -179,6 +180,12 @@ export function CalendarGrid({
 											</span>
 											<span className='truncate tabular-nums'>
 												{time}
+												{lesson.scheduleRuleId ? (
+													<Repeat
+														aria-hidden
+														className='ml-1 inline size-3 opacity-60'
+													/>
+												) : null}
 											</span>
 											{showTeacher ? (
 												<span className='truncate opacity-80'>

@@ -1,12 +1,11 @@
 'use client'
 
+import 'dayjs/locale/ru'
 import {
 	Archive,
 	ArchiveRestore,
 	ArrowLeft,
-	CalendarClock,
 	CheckCircle2,
-	Clock3,
 	Mail,
 	MessageCircle,
 	Phone,
@@ -40,11 +39,10 @@ import {
 } from '@/components/ui/table'
 
 import { formatMoney } from '@/lib/format-money'
-import { toSchoolTime } from '@/lib/school-time'
+import { schoolNow, toSchoolTime } from '@/lib/school-time'
 
 import { useStudent } from './api/use-student'
 import { StudentTelegramCard } from './student-telegram-card'
-import type { StudentPreferredTime } from './types'
 import type { StudentResponse } from '@/api/generated/models'
 import {
 	useCanDeleteStudents,
@@ -69,6 +67,7 @@ import {
 	LESSON_STATUS_BADGE_VARIANTS,
 	LESSON_STATUS_LABELS
 } from '@/features/lessons/lesson-options'
+import { StudentScheduleCard } from '@/features/schedule/student-schedule-card'
 import { ArchiveStudentDialog } from '@/features/students/archive-student-dialog'
 import { DeleteStudentDialog } from '@/features/students/delete-student-dialog'
 import {
@@ -84,12 +83,10 @@ import { formatStudyLevel } from '@/features/study-levels/format'
 import { formatDate } from '@/features/teachers/format'
 import { TeacherLinks } from '@/features/teachers/teacher-links'
 
-// TODO: заменить на API, когда появятся шаблоны расписания (ScheduleRule).
-const preferredTimes: StudentPreferredTime[] = []
-
 // Один и тот же запрос в шапке и в блоке занятий — react-query загрузит его один раз
 function getStudentLessonsQuery(studentId: string) {
-	return { studentId, limit: 10 }
+	// Предстоящие занятия видны в расписании и календаре, здесь — история
+	return { studentId, upcoming: 'false', limit: 10 } as const
 }
 
 function getInitials(fullName: string) {
@@ -219,7 +216,7 @@ function ProfileHeader({ student }: { student: StudentResponse }) {
 					</div>
 
 					<div className='grid min-w-0 gap-3 sm:grid-cols-3'>
-						<Stat label='Следующее занятие' value='—' />
+						<NextLessonStat studentId={student.id} />
 						<BalanceStat studentId={student.id} />
 						<CompletedLessonsStat studentId={student.id} />
 					</div>
@@ -298,6 +295,34 @@ function BalanceStat({ studentId }: { studentId: string }) {
 			label={balance && balance.lessonsLeft < 0 ? 'В долг' : 'Остаток'}
 			value={balance ? formatLessons(Math.abs(balance.lessonsLeft)) : '—'}
 			tone='accent'
+		/>
+	)
+}
+
+function NextLessonStat({ studentId }: { studentId: string }) {
+	const timezone = useSchoolTimezone()
+	const [now] = useState(() => Date.now())
+	const { data } = useLessons({
+		studentId,
+		status: 'SCHEDULED',
+		from: schoolNow(timezone).format('YYYY-MM-DD'),
+		limit: 100
+	})
+	// Список идёт от поздних к ранним: ближайшее занятие — последнее
+	const next = data?.items.findLast(
+		lesson => Date.parse(lesson.startsAt) > now
+	)
+
+	return (
+		<Stat
+			label='Следующее занятие'
+			value={
+				next
+					? toSchoolTime(next.startsAt, timezone)
+							.locale('ru')
+							.format('D MMM, HH:mm')
+					: '—'
+			}
 		/>
 	)
 }
@@ -656,47 +681,6 @@ function Payments({
 	)
 }
 
-function PreferredTime() {
-	return (
-		<SectionCard
-			title='Предпочтительное время'
-			description='Окна, в которые проще назначать регулярные занятия.'
-			icon={CalendarClock}
-		>
-			{preferredTimes.length ? (
-				<>
-					<div className='grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-1'>
-						{preferredTimes.map(slot => (
-							<div
-								key={`${slot.day}-${slot.time}`}
-								className='grid gap-3 rounded-md border border-[#D8DED2] bg-[#FBFCF8] p-3'
-							>
-								<div className='flex items-center justify-between gap-3'>
-									<p className='leading-5 font-medium text-[#101319]'>
-										{slot.day}
-									</p>
-									<Badge variant='outline'>
-										{slot.format}
-									</Badge>
-								</div>
-								<div className='flex items-center gap-2 text-sm leading-5 text-[#3D453D]'>
-									<Clock3
-										className='size-4 text-[#1F5A3D]'
-										aria-hidden
-									/>
-									{slot.time}
-								</div>
-							</div>
-						))}
-					</div>
-				</>
-			) : (
-				<p className='text-sm leading-5 text-[#5D665B]'>—</p>
-			)}
-		</SectionCard>
-	)
-}
-
 function Notes({ student }: { student: StudentResponse }) {
 	return (
 		<SectionCard title='Общая информация' icon={UserRound}>
@@ -791,11 +775,11 @@ function StudentProfileContent({ studentId }: StudentProfilePageProps) {
 					)}
 				</div>
 				<div className='grid min-w-0 content-start gap-4'>
+					<StudentScheduleCard student={student} />
 					<Notes student={student} />
 					{canManageStudents ? (
 						<StudentTelegramCard student={student} />
 					) : null}
-					<PreferredTime />
 				</div>
 			</div>
 		</>

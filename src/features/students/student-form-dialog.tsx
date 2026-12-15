@@ -504,6 +504,21 @@ export function StudentFormDialog({
 															</SelectGroup>
 														</SelectContent>
 													</Select>
+													{isEdit &&
+													field.value === 'PAUSED' &&
+													student?.status !==
+														'PAUSED' ? (
+														<FieldDescription>
+															Будущие занятия
+															исчезнут из
+															календаря.
+															Постоянное
+															расписание вернётся
+															вместе с учеником,
+															разовые занятия
+															отменятся.
+														</FieldDescription>
+													) : null}
 													<FieldError
 														errors={[
 															fieldState.error

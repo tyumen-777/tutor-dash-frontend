@@ -7,6 +7,7 @@
  */
 import type { ListLessonsQueryPaidOut } from './listLessonsQueryPaidOut'
 import type { ListLessonsQueryStatus } from './listLessonsQueryStatus'
+import type { ListLessonsQueryUpcoming } from './listLessonsQueryUpcoming'
 
 /**
  * Filters and pagination for the lesson list.
@@ -36,6 +37,8 @@ export interface ListLessonsQuery {
 	status?: ListLessonsQueryStatus
 	/** true — only lessons included in a teacher payout, false — only lessons not paid out yet. */
 	paidOut?: ListLessonsQueryPaidOut
+	/** false — leave out planned lessons that have not started yet. */
+	upcoming?: ListLessonsQueryUpcoming
 	/**
 	 * Page size.
 	 * @minimum 1

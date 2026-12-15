@@ -253,6 +253,26 @@ export function LessonDetailsDialog({
 					</p>
 				) : null}
 
+				{planned && lesson.scheduleRuleId ? (
+					<p className='text-muted-foreground text-sm'>
+						Повторяется каждую неделю.
+						{canManage && lesson.student ? (
+							<>
+								{' '}
+								Здесь меняется только это занятие, всё
+								расписание —{' '}
+								<Link
+									href={`/student/${lesson.student.id}`}
+									className='text-foreground underline'
+								>
+									в карточке ученика
+								</Link>
+								.
+							</>
+						) : null}
+					</p>
+				) : null}
+
 				{planned && canManage ? (
 					<div className='flex flex-wrap gap-2 border-t pt-4'>
 						<Button variant='outline' onClick={onReschedule}>

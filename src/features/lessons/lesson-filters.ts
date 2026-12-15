@@ -75,6 +75,9 @@ export function toListLessonsQuery(filters: LessonFilters): ListLessonsQuery {
 		to: filters.to,
 		teacherId: filters.teacherId ?? undefined,
 		status: filters.deleted ? 'DELETED' : (filters.status ?? undefined),
+		// Расписание стоит на недели вперёд и вытеснило бы историю:
+		// предстоящие показываются по фильтру «Запланировано» и в календаре
+		upcoming: filters.status || filters.deleted ? undefined : 'false',
 		limit: 100
 	}
 }
