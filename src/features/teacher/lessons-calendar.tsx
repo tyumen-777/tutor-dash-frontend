@@ -44,7 +44,10 @@ export function LessonsCalendar({
 	const dayOf = (lesson: LessonResponse) =>
 		toSchoolTime(lesson.startsAt, timezone).format(DAY_FORMAT)
 	const lessonDays = lessons
-		.filter(lesson => lesson.status !== 'CANCELED')
+		.filter(
+			lesson =>
+				lesson.status !== 'CANCELED' && lesson.status !== 'RESCHEDULED'
+		)
 		.map(lesson => dayjs(dayOf(lesson)).toDate())
 	const selectedDay = selected ? dayjs(selected).format(DAY_FORMAT) : null
 	const dayLessons = selectedDay

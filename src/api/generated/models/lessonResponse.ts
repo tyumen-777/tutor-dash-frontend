@@ -52,7 +52,7 @@ export interface LessonResponse {
 	 * @nullable
 	 */
 	teacherPay: string | null
-	/** Whether the student attended or missed the lesson; null for lessons without a student. */
+	/** Whether the student attended or missed the lesson; null while the lesson is planned. */
 	attendance: LessonAttendance | null
 	/**
 	 * Share of the rate paid to the teacher for a missed lesson, fixed when it was marked missed; null when paid in full.

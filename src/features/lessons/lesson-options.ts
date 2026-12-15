@@ -50,9 +50,13 @@ export function getLessonStatusBadge(
 	}
 }
 
-// Пока занятия только вносятся по факту — фильтруем по этим двум статусам
 export const lessonStatusOptions = (
-	['COMPLETED', 'CANCELED'] as const satisfies LessonResponseStatus[]
+	[
+		'SCHEDULED',
+		'COMPLETED',
+		'RESCHEDULED',
+		'CANCELED'
+	] as const satisfies LessonResponseStatus[]
 ).map(value => ({ value, label: LESSON_STATUS_LABELS[value] }))
 
 // Пока настройки школы не загрузились — значения по умолчанию бэкенда

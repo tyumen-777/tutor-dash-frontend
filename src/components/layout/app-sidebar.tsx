@@ -3,6 +3,7 @@
 import {
 	BookOpenCheck,
 	BriefcaseBusiness,
+	CalendarDays,
 	ChevronRight,
 	GraduationCap,
 	Home,
@@ -73,6 +74,7 @@ type NavigationGroup = {
 
 const navigation: (NavigationLink | NavigationGroup)[] = [
 	{ title: 'Обзор', href: '/', icon: Home },
+	{ title: 'Календарь', href: '/calendar', icon: CalendarDays },
 	{ title: 'Ученики', href: '/students', icon: UsersRound },
 	{ title: 'Преподаватели', href: '/teachers', icon: BriefcaseBusiness },
 	{ title: 'Занятия', href: '/lessons', icon: GraduationCap },
@@ -101,6 +103,7 @@ const navigation: (NavigationLink | NavigationGroup)[] = [
 // Преподаватель работает только со своим кабинетом, занятиями и учениками
 const teacherNavigation: NavigationLink[] = [
 	{ title: 'Мой кабинет', href: '/me', icon: UserRound },
+	{ title: 'Календарь', href: '/calendar', icon: CalendarDays },
 	{ title: 'Занятия', href: '/lessons', icon: GraduationCap },
 	{ title: 'Мои ученики', href: '/students', icon: UsersRound }
 ]

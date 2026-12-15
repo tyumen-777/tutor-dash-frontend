@@ -41,6 +41,8 @@ export function CancelLessonDialog({
 }) {
 	const cancelLesson = useCancelLesson()
 	const timezone = useSchoolTimezone()
+	// У запланированного занятия списания ещё не было
+	const planned = lesson.status === 'SCHEDULED'
 	const [reason, setReason] = useState('')
 	const apiError = cancelLesson.error
 		? parseApiError(cancelLesson.error)
@@ -60,7 +62,11 @@ export function CancelLessonDialog({
 			{ id: lesson.id, data: { reason: reason.trim() || undefined } },
 			{
 				onSuccess: () => {
-					toast.success('Занятие отменено, занятие вернулось ученику')
+					toast.success(
+						planned
+							? 'Занятие отменено'
+							: 'Занятие отменено, занятие вернулось ученику'
+					)
 					handleOpenChange(false)
 				}
 			}
@@ -72,7 +78,9 @@ export function CancelLessonDialog({
 		: isClosedPeriodError(apiError)
 			? CLOSED_PERIOD_MESSAGE
 			: apiError.status === 409
-				? 'Занятие уже отменено.'
+				? planned
+					? 'Занятие уже отметили, перенесли или отменили.'
+					: 'Занятие уже отменено.'
 				: (getCommonErrorMessage(apiError) ?? UNKNOWN_ERROR_MESSAGE)
 
 	return (
@@ -92,10 +100,10 @@ export function CancelLessonDialog({
 								{toSchoolTime(lesson.startsAt, timezone).format(
 									'DD.MM.YYYY HH:mm'
 								)}
-								, {lesson.teacher.fullName}. Занятие останется в
-								истории со статусом «Отменено», вернётся на
-								баланс ученика, а начисление преподавателю
-								снимется.
+								, {lesson.teacher.fullName}.{' '}
+								{planned
+									? 'Занятие останется в истории со статусом «Отменено». С ученика ничего не спишется. Если он не пришёл без предупреждения, отметьте «Пропущено».'
+									: 'Занятие останется в истории со статусом «Отменено», вернётся на баланс ученика, а начисление преподавателю снимется.'}
 							</DialogDescription>
 						</div>
 					</div>

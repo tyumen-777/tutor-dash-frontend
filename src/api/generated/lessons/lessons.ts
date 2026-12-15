@@ -25,10 +25,14 @@ import { apiRequest } from '../../api-client'
 import type { BodyType, ErrorType } from '../../api-client'
 import type {
 	CancelLessonRequest,
+	CompleteLessonRequest,
 	CreateLessonRequest,
 	DeleteLessonRequest,
+	LessonCalendarResponse,
 	LessonListResponse,
 	LessonResponse,
+	RescheduleLessonRequest,
+	ScheduleLessonRequest,
 	UpdateLessonRequest
 } from '../models'
 
@@ -307,6 +311,160 @@ export const useLessonsControllerCreateLesson = <
 	)
 }
 /**
+ * Возвращает запланированные и проведённые занятия за период до 42 дней и число прошедших занятий без отметки. Преподаватель видит только свои занятия.
+ * @summary Календарь занятий
+ */
+export const lessonsControllerGetCalendar = (
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<LessonCalendarResponse>(
+		{ url: `/lessons/calendar`, method: 'GET', signal },
+		options
+	)
+}
+
+export const getLessonsControllerGetCalendarQueryKey = () => {
+	return [`/lessons/calendar`] as const
+}
+
+export const getLessonsControllerGetCalendarQueryOptions = <
+	TData = Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+	TError = ErrorType<unknown>
+>(options?: {
+	query?: Partial<
+		UseQueryOptions<
+			Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+			TError,
+			TData
+		>
+	>
+	request?: SecondParameter<typeof apiRequest>
+}) => {
+	const { query: queryOptions, request: requestOptions } = options ?? {}
+
+	const queryKey =
+		queryOptions?.queryKey ?? getLessonsControllerGetCalendarQueryKey()
+
+	const queryFn: QueryFunction<
+		Awaited<ReturnType<typeof lessonsControllerGetCalendar>>
+	> = ({ signal }) => lessonsControllerGetCalendar(requestOptions, signal)
+
+	return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+		Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LessonsControllerGetCalendarQueryResult = NonNullable<
+	Awaited<ReturnType<typeof lessonsControllerGetCalendar>>
+>
+export type LessonsControllerGetCalendarQueryError = ErrorType<unknown>
+
+export function useLessonsControllerGetCalendar<
+	TData = Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+	TError = ErrorType<unknown>
+>(
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+					TError,
+					Awaited<ReturnType<typeof lessonsControllerGetCalendar>>
+				>,
+				'initialData'
+			>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useLessonsControllerGetCalendar<
+	TData = Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+					TError,
+					Awaited<ReturnType<typeof lessonsControllerGetCalendar>>
+				>,
+				'initialData'
+			>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useLessonsControllerGetCalendar<
+	TData = Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * @summary Календарь занятий
+ */
+
+export function useLessonsControllerGetCalendar<
+	TData = Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+	TError = ErrorType<unknown>
+>(
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof lessonsControllerGetCalendar>>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+} {
+	const queryOptions = getLessonsControllerGetCalendarQueryOptions(options)
+
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+	return withQueryKey(query, queryOptions.queryKey)
+}
+
+/**
  * Возвращает занятие активной организации по идентификатору.
  * @summary Получение занятия
  */
@@ -576,7 +734,311 @@ export const useLessonsControllerUpdateLesson = <
 	)
 }
 /**
- * Переводит проведённое занятие в статус «Отменено»: занятие возвращается ученику в пакет, начисление преподавателю больше не учитывается. Занятие остаётся в истории.
+ * Создаёт будущее занятие со статусом «Запланировано». У ученика ничего не списывается, преподавателю ничего не начисляется, пока занятие не отмечено.
+ * @summary Планирование занятия
+ */
+export const lessonsControllerScheduleLesson = (
+	scheduleLessonRequest: BodyType<ScheduleLessonRequest>,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<LessonResponse>(
+		{
+			url: `/lessons/schedule`,
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			data: scheduleLessonRequest,
+			signal
+		},
+		options
+	)
+}
+
+export const getLessonsControllerScheduleLessonMutationKey = () =>
+	['lessonsControllerScheduleLesson'] as const
+
+export const getLessonsControllerScheduleLessonMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof lessonsControllerScheduleLesson>>,
+		TError,
+		LessonsControllerScheduleLessonMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof lessonsControllerScheduleLesson>>,
+	TError,
+	LessonsControllerScheduleLessonMutationVariables,
+	TContext
+> => {
+	const mutationKey = getLessonsControllerScheduleLessonMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof lessonsControllerScheduleLesson>>,
+		LessonsControllerScheduleLessonMutationVariables
+	> = props => {
+		const { data } = props ?? {}
+
+		return lessonsControllerScheduleLesson(data, requestOptions)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type LessonsControllerScheduleLessonMutationResult = NonNullable<
+	Awaited<ReturnType<typeof lessonsControllerScheduleLesson>>
+>
+export type LessonsControllerScheduleLessonMutationBody =
+	BodyType<ScheduleLessonRequest>
+export type LessonsControllerScheduleLessonMutationError = ErrorType<void>
+export type LessonsControllerScheduleLessonMutationVariables = {
+	data: BodyType<ScheduleLessonRequest>
+}
+
+/**
+ * @summary Планирование занятия
+ */
+export const useLessonsControllerScheduleLesson = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof lessonsControllerScheduleLesson>>,
+			TError,
+			LessonsControllerScheduleLessonMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof lessonsControllerScheduleLesson>>,
+	TError,
+	LessonsControllerScheduleLessonMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getLessonsControllerScheduleLessonMutationOptions(options),
+		queryClient
+	)
+}
+/**
+ * Отмечает начавшееся или прошедшее занятие проведённым либо пропущенным: списывает занятие у ученика (или записывает в долг) и начисляет оплату преподавателю. Преподаватель отмечает только свои занятия.
+ * @summary Отметка запланированного занятия
+ */
+export const lessonsControllerCompleteLesson = (
+	id: string,
+	completeLessonRequest: BodyType<CompleteLessonRequest>,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<LessonResponse>(
+		{
+			url: `/lessons/${id}/complete`,
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			data: completeLessonRequest,
+			signal
+		},
+		options
+	)
+}
+
+export const getLessonsControllerCompleteLessonMutationKey = () =>
+	['lessonsControllerCompleteLesson'] as const
+
+export const getLessonsControllerCompleteLessonMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof lessonsControllerCompleteLesson>>,
+		TError,
+		LessonsControllerCompleteLessonMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof lessonsControllerCompleteLesson>>,
+	TError,
+	LessonsControllerCompleteLessonMutationVariables,
+	TContext
+> => {
+	const mutationKey = getLessonsControllerCompleteLessonMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof lessonsControllerCompleteLesson>>,
+		LessonsControllerCompleteLessonMutationVariables
+	> = props => {
+		const { id, data } = props ?? {}
+
+		return lessonsControllerCompleteLesson(id, data, requestOptions)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type LessonsControllerCompleteLessonMutationResult = NonNullable<
+	Awaited<ReturnType<typeof lessonsControllerCompleteLesson>>
+>
+export type LessonsControllerCompleteLessonMutationBody =
+	BodyType<CompleteLessonRequest>
+export type LessonsControllerCompleteLessonMutationError = ErrorType<void>
+export type LessonsControllerCompleteLessonMutationVariables = {
+	id: string
+	data: BodyType<CompleteLessonRequest>
+}
+
+/**
+ * @summary Отметка запланированного занятия
+ */
+export const useLessonsControllerCompleteLesson = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof lessonsControllerCompleteLesson>>,
+			TError,
+			LessonsControllerCompleteLessonMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof lessonsControllerCompleteLesson>>,
+	TError,
+	LessonsControllerCompleteLessonMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getLessonsControllerCompleteLessonMutationOptions(options),
+		queryClient
+	)
+}
+/**
+ * Исходное занятие получает статус «Перенесено», на новое время создаётся новое запланированное занятие. Можно сменить преподавателя и длительность.
+ * @summary Перенос запланированного занятия
+ */
+export const lessonsControllerRescheduleLesson = (
+	id: string,
+	rescheduleLessonRequest: BodyType<RescheduleLessonRequest>,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<LessonResponse>(
+		{
+			url: `/lessons/${id}/reschedule`,
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			data: rescheduleLessonRequest,
+			signal
+		},
+		options
+	)
+}
+
+export const getLessonsControllerRescheduleLessonMutationKey = () =>
+	['lessonsControllerRescheduleLesson'] as const
+
+export const getLessonsControllerRescheduleLessonMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof lessonsControllerRescheduleLesson>>,
+		TError,
+		LessonsControllerRescheduleLessonMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof lessonsControllerRescheduleLesson>>,
+	TError,
+	LessonsControllerRescheduleLessonMutationVariables,
+	TContext
+> => {
+	const mutationKey = getLessonsControllerRescheduleLessonMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof lessonsControllerRescheduleLesson>>,
+		LessonsControllerRescheduleLessonMutationVariables
+	> = props => {
+		const { id, data } = props ?? {}
+
+		return lessonsControllerRescheduleLesson(id, data, requestOptions)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type LessonsControllerRescheduleLessonMutationResult = NonNullable<
+	Awaited<ReturnType<typeof lessonsControllerRescheduleLesson>>
+>
+export type LessonsControllerRescheduleLessonMutationBody =
+	BodyType<RescheduleLessonRequest>
+export type LessonsControllerRescheduleLessonMutationError = ErrorType<void>
+export type LessonsControllerRescheduleLessonMutationVariables = {
+	id: string
+	data: BodyType<RescheduleLessonRequest>
+}
+
+/**
+ * @summary Перенос запланированного занятия
+ */
+export const useLessonsControllerRescheduleLesson = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof lessonsControllerRescheduleLesson>>,
+			TError,
+			LessonsControllerRescheduleLessonMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof lessonsControllerRescheduleLesson>>,
+	TError,
+	LessonsControllerRescheduleLessonMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getLessonsControllerRescheduleLessonMutationOptions(options),
+		queryClient
+	)
+}
+/**
+ * Переводит занятие в статус «Отменено». У проведённого занятие возвращается ученику в пакет, а начисление преподавателю больше не учитывается; у запланированного возвращать нечего. Занятие остаётся в истории.
  * @summary Отмена занятия
  */
 export const lessonsControllerCancelLesson = (

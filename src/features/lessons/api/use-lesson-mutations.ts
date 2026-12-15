@@ -5,8 +5,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
 	getLessonsControllerListLessonsQueryKey,
 	useLessonsControllerCancelLesson,
+	useLessonsControllerCompleteLesson,
 	useLessonsControllerCreateLesson,
 	useLessonsControllerDeleteLesson,
+	useLessonsControllerRescheduleLesson,
+	useLessonsControllerScheduleLesson,
 	useLessonsControllerUpdateLesson
 } from '@/api/generated/lessons/lessons'
 import { getMeControllerGetEarningsQueryKey } from '@/api/generated/me/me'
@@ -89,5 +92,29 @@ export function useDeleteLesson() {
 
 	return useLessonsControllerDeleteLesson({
 		mutation: { onSuccess: lesson => refresh(lesson) }
+	})
+}
+
+export function useScheduleLesson() {
+	const refresh = useLessonCache()
+
+	return useLessonsControllerScheduleLesson({
+		mutation: { onSuccess: lesson => refresh(lesson) }
+	})
+}
+
+export function useCompleteLesson() {
+	const refresh = useLessonCache()
+
+	return useLessonsControllerCompleteLesson({
+		mutation: { onSuccess: lesson => refresh(lesson) }
+	})
+}
+
+export function useRescheduleLesson(previousTeacherId: string) {
+	const refresh = useLessonCache()
+
+	return useLessonsControllerRescheduleLesson({
+		mutation: { onSuccess: lesson => refresh(lesson, previousTeacherId) }
 	})
 }

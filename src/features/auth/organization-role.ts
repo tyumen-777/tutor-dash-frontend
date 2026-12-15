@@ -38,6 +38,7 @@ export function isTeacherOnly(roles: string[]) {
 /** Sections a teacher-only member may open; everything else is «no access». */
 export const TEACHER_PATHS = [
 	'/me',
+	'/calendar',
 	'/lessons',
 	'/students',
 	'/student',
