@@ -47,6 +47,7 @@ import {
 
 import {
 	useCreateStaffInvitation,
+	useRemoveStaffMember,
 	useResendStaffInvitation,
 	useRevokeStaffInvitation,
 	useStaffInvitations,
@@ -62,7 +63,10 @@ import type {
 	StaffInvitationResponse,
 	StaffMemberResponse
 } from '@/api/generated/models'
-import { useCanManageSettings } from '@/features/auth/api/use-organization-role'
+import {
+	useCanManageSettings,
+	useIsOwner
+} from '@/features/auth/api/use-organization-role'
 import {
 	getOrganizationRoleLabel,
 	parseOrganizationRoles
@@ -491,7 +495,82 @@ function ResendButton({ invitation }: { invitation: StaffInvitationResponse }) {
 	)
 }
 
+function RemoveMemberDialog({
+	member,
+	onOpenChange
+}: {
+	member: StaffMemberResponse
+	onOpenChange: (open: boolean) => void
+}) {
+	const remove = useRemoveStaffMember(member.teacher?.id)
+	const requestError = remove.error
+		? (getCommonErrorMessage(parseApiError(remove.error)) ??
+			UNKNOWN_ERROR_MESSAGE)
+		: null
+
+	function handleConfirm() {
+		remove.mutate(
+			{ id: member.id },
+			{
+				onSuccess: () => {
+					toast.success(`«${member.name}» больше не в школе`)
+					onOpenChange(false)
+				},
+				onError: error => {
+					// Already removed elsewhere: nothing left to do here.
+					if (parseApiError(error).status === 404) {
+						toast.info('Сотрудник уже удалён')
+						onOpenChange(false)
+					}
+				}
+			}
+		)
+	}
+
+	return (
+		<Dialog open onOpenChange={onOpenChange}>
+			<DialogContent className='sm:max-w-md'>
+				<DialogHeader>
+					<DialogTitle>Удалить «{member.name}» из школы?</DialogTitle>
+					<DialogDescription>
+						Сотрудник сразу потеряет доступ к школе. Внесённые им
+						оплаты, расходы и занятия сохранятся.
+						{member.teacher
+							? ' Карточка преподавателя, занятия и расписание останутся, закроется только личный кабинет.'
+							: ''}{' '}
+						Вернуть доступ можно новым приглашением.
+					</DialogDescription>
+				</DialogHeader>
+				{requestError ? (
+					<p role='alert' className='text-destructive text-sm'>
+						{requestError}
+					</p>
+				) : null}
+				<DialogFooter>
+					<Button
+						type='button'
+						variant='outline'
+						onClick={() => onOpenChange(false)}
+					>
+						Отмена
+					</Button>
+					<Button
+						type='button'
+						variant='destructive'
+						disabled={remove.isPending}
+						onClick={handleConfirm}
+					>
+						{remove.isPending ? 'Удаление…' : 'Удалить'}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	)
+}
+
 function MembersCard() {
+	const [removing, setRemoving] = useState<StaffMemberResponse | null>(null)
+	const isOwner = useIsOwner()
 	const { data: members, isPending, isError } = useStaffMembers(true)
 
 	return (
@@ -518,21 +597,53 @@ function MembersCard() {
 								<TableHead className='text-right'>
 									В школе с
 								</TableHead>
+								<TableHead className='text-right'>
+									<span className='sr-only'>Действия</span>
+								</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
 							{members.map(member => (
-								<MemberRow key={member.id} member={member} />
+								<MemberRow
+									key={member.id}
+									member={member}
+									// Владельца может удалить только другой владелец
+									canRemove={
+										!member.isCurrentUser &&
+										(isOwner ||
+											!parseOrganizationRoles(
+												member.role
+											).includes('owner'))
+									}
+									onRemove={() => setRemoving(member)}
+								/>
 							))}
 						</TableBody>
 					</Table>
 				)}
 			</CardContent>
+
+			{removing ? (
+				<RemoveMemberDialog
+					member={removing}
+					onOpenChange={open => {
+						if (!open) setRemoving(null)
+					}}
+				/>
+			) : null}
 		</Card>
 	)
 }
 
-function MemberRow({ member }: { member: StaffMemberResponse }) {
+function MemberRow({
+	member,
+	canRemove,
+	onRemove
+}: {
+	member: StaffMemberResponse
+	canRemove: boolean
+	onRemove: () => void
+}) {
 	return (
 		<TableRow>
 			<TableCell>
@@ -564,6 +675,20 @@ function MemberRow({ member }: { member: StaffMemberResponse }) {
 			</TableCell>
 			<TableCell className='text-right tabular-nums'>
 				{formatDate(member.createdAt, 'D MMM YYYY')}
+			</TableCell>
+			<TableCell className='text-right'>
+				{canRemove ? (
+					<Button
+						type='button'
+						size='sm'
+						variant='ghost'
+						className='text-destructive'
+						aria-label={`Удалить сотрудника ${member.name}`}
+						onClick={onRemove}
+					>
+						Удалить
+					</Button>
+				) : null}
 			</TableCell>
 		</TableRow>
 	)

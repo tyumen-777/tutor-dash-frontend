@@ -489,3 +489,95 @@ export function useOrganizationControllerListMembers<
 
 	return withQueryKey(query, queryOptions.queryKey)
 }
+
+/**
+ * Закрывает сотруднику доступ в активную школу и отменяет его ожидающие приглашения. Учётная запись, внесённые им данные и карточка преподавателя сохраняются. Владельца может удалить только другой владелец.
+ * @summary Удаление сотрудника
+ */
+export const organizationControllerRemoveMember = (
+	id: string,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<void>(
+		{ url: `/organization/members/${id}`, method: 'DELETE', signal },
+		options
+	)
+}
+
+export const getOrganizationControllerRemoveMemberMutationKey = () =>
+	['organizationControllerRemoveMember'] as const
+
+export const getOrganizationControllerRemoveMemberMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof organizationControllerRemoveMember>>,
+		TError,
+		OrganizationControllerRemoveMemberMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof organizationControllerRemoveMember>>,
+	TError,
+	OrganizationControllerRemoveMemberMutationVariables,
+	TContext
+> => {
+	const mutationKey = getOrganizationControllerRemoveMemberMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof organizationControllerRemoveMember>>,
+		OrganizationControllerRemoveMemberMutationVariables
+	> = props => {
+		const { id } = props ?? {}
+
+		return organizationControllerRemoveMember(id, requestOptions)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type OrganizationControllerRemoveMemberMutationResult = NonNullable<
+	Awaited<ReturnType<typeof organizationControllerRemoveMember>>
+>
+
+export type OrganizationControllerRemoveMemberMutationError = ErrorType<void>
+export type OrganizationControllerRemoveMemberMutationVariables = { id: string }
+
+/**
+ * @summary Удаление сотрудника
+ */
+export const useOrganizationControllerRemoveMember = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof organizationControllerRemoveMember>>,
+			TError,
+			OrganizationControllerRemoveMemberMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof organizationControllerRemoveMember>>,
+	TError,
+	OrganizationControllerRemoveMemberMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getOrganizationControllerRemoveMemberMutationOptions(options),
+		queryClient
+	)
+}
