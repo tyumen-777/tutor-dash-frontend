@@ -35,7 +35,7 @@ export function MetricCard({ metric }: { metric: Metric }) {
 						<CardDescription className='text-xs font-medium tracking-[0.08em] text-[#66715F] uppercase'>
 							{metric.label}
 						</CardDescription>
-						<CardTitle className='text-2xl leading-none font-semibold tracking-normal text-[#101319] sm:text-3xl'>
+						<CardTitle className='text-2xl leading-none font-semibold tracking-normal text-[#101319] sm:text-3xl xl:text-2xl 2xl:text-3xl'>
 							{metric.value}
 						</CardTitle>
 					</div>

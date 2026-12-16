@@ -33,21 +33,13 @@ export function StudentHealthCard({
 			<CardHeader>
 				<CardTitle className='flex items-center gap-2'>
 					<UserRoundCheck className='size-5 text-[#315F72]' />
-					Здоровье базы
+					Паузы и неявки
 				</CardTitle>
 				<CardDescription>
-					Быстрый взгляд на удержание учеников.
+					Кто временно не занимается и сколько занятий пропущено.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className='space-y-4'>
-				<div className='rounded-md bg-white p-4'>
-					<p className='text-xs font-medium tracking-[0.08em] text-[#66715F] uppercase'>
-						Средняя длина обучения
-					</p>
-					<p className='mt-2 text-3xl leading-none font-semibold'>
-						—
-					</p>
-				</div>
 				<div className='grid grid-cols-2 gap-3'>
 					<div className='rounded-md bg-white p-3'>
 						<p className='text-xs text-[#66715F]'>На паузе</p>

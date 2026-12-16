@@ -5,6 +5,7 @@
  * API documentation for EduDash
  * OpenAPI spec version: 1.0
  */
+import type { DashboardSummaryResponseAttention } from './dashboardSummaryResponseAttention'
 import type { DashboardSummaryResponseExpenses } from './dashboardSummaryResponseExpenses'
 import type { DashboardSummaryResponseFinance } from './dashboardSummaryResponseFinance'
 import type { DashboardSummaryResponseIncome } from './dashboardSummaryResponseIncome'
@@ -44,8 +45,10 @@ export interface DashboardSummaryResponse {
 	lessons: DashboardSummaryResponseLessons
 	/** All lessons of today, earliest first. */
 	todayLessons: DashboardSummaryResponseTodayLessonsItem[]
-	/** Active teachers by completed lessons this month. */
+	/** All active teachers by hours taught this month. */
 	teachers: DashboardSummaryResponseTeachersItem[]
 	/** Up to 10 active students with the fewest lessons left. */
 	lowBalanceStudents: DashboardSummaryResponseLowBalanceStudentsItem[]
+	/** What needs action today. */
+	attention: DashboardSummaryResponseAttention
 }

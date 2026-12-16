@@ -1,10 +1,13 @@
 import type { LucideIcon } from 'lucide-react'
 import {
-	CalendarX2,
+	CalendarOff,
 	CheckCircle2,
-	ReceiptText,
-	WalletCards
+	CircleAlert,
+	HandCoins,
+	ReceiptText
 } from 'lucide-react'
+import Link from 'next/link'
+import { Fragment, type ReactNode } from 'react'
 
 import {
 	Card,
@@ -15,65 +18,161 @@ import {
 } from '@/components/ui/card'
 
 import { formatMoney } from '@/lib/format-money'
+import { toSchoolTime } from '@/lib/school-time'
 import { cn } from '@/lib/utils'
 
 import { pluralize } from '../format'
 
 import type { DashboardSummaryResponse } from '@/api/generated/models'
+import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
+import { DAY_FORMAT } from '@/features/calendar/calendar-filters'
 import { getStudentFullName } from '@/features/students/format'
 
 type ActionAlert = {
+	key: string
 	title: string
-	text: string
+	text: ReactNode
 	tone: 'warning' | 'danger'
 	icon: LucideIcon
 }
 
-function getAlerts(summary: DashboardSummaryResponse): ActionAlert[] {
-	const alerts: ActionAlert[] = []
-	const { students, expenses, lessons, lowBalanceStudents } = summary
+const linkClassName = 'font-medium text-[#101319] underline-offset-2 underline'
 
-	if (students.lowBalanceCount > 0) {
-		const names = lowBalanceStudents.slice(0, 3).map(getStudentFullName)
-		const rest = students.lowBalanceCount - names.length
+type StudentItem = {
+	id: string
+	firstName: string
+	lastName: string | null
+	note?: string
+}
+
+function StudentLinks({
+	students,
+	total
+}: {
+	students: StudentItem[]
+	total: number
+}) {
+	const rest = total - students.length
+
+	return (
+		<>
+			{students.map((student, index) => (
+				<Fragment key={student.id}>
+					{index > 0 ? ', ' : null}
+					<Link
+						href={`/student/${student.id}`}
+						className={linkClassName}
+					>
+						{getStudentFullName(student)}
+					</Link>
+					{student.note ? ` (${student.note})` : null}
+				</Fragment>
+			))}
+			{rest > 0 ? ` и ещё ${rest}` : null}.
+		</>
+	)
+}
+
+function getAlerts(
+	summary: DashboardSummaryResponse,
+	timezone: string
+): ActionAlert[] {
+	const alerts: ActionAlert[] = []
+	const { expenses, attention } = summary
+	const { unmarkedLessons, lessonDebts, withoutLessons } = attention
+
+	if (unmarkedLessons.count > 0 && unmarkedLessons.oldestStartsAt) {
+		const oldest = toSchoolTime(unmarkedLessons.oldestStartsAt, timezone)
 
 		alerts.push({
-			title: `${pluralize(students.lowBalanceCount, {
-				one: 'ученик',
-				few: 'ученика',
-				many: 'учеников'
-			})} с остатком 0–1 занятие`,
-			text: `${names.join(', ')}${rest > 0 ? ` и ещё ${rest}` : ''} — пора предложить оплату.`,
-			tone: lowBalanceStudents.some(student => student.lessonsLeft <= 0)
-				? 'danger'
-				: 'warning',
-			icon: WalletCards
+			key: 'unmarked',
+			title: `${pluralize(unmarkedLessons.count, {
+				one: 'занятие ждёт',
+				few: 'занятия ждут',
+				many: 'занятий ждут'
+			})} отметки`,
+			text: (
+				<>
+					Без отметки они не попадают в прибыль, зарплату и остатки.{' '}
+					<Link
+						href={`/calendar?date=${oldest.format(DAY_FORMAT)}`}
+						className={linkClassName}
+					>
+						Открыть самое раннее, {oldest.format('DD.MM')}
+					</Link>
+				</>
+			),
+			tone: 'danger',
+			icon: CircleAlert
+		})
+	}
+
+	if (lessonDebts.lessonsCount > 0) {
+		alerts.push({
+			key: 'debts',
+			title: `${pluralize(lessonDebts.lessonsCount, {
+				one: 'занятие',
+				few: 'занятия',
+				many: 'занятий'
+			})} в долг`,
+			text: (
+				<>
+					Напомните об оплате:{' '}
+					<StudentLinks
+						students={lessonDebts.students.map(student => ({
+							...student,
+							note: String(student.lessonsCount)
+						}))}
+						total={lessonDebts.studentsCount}
+					/>
+				</>
+			),
+			tone: 'danger',
+			icon: HandCoins
+		})
+	}
+
+	if (withoutLessons.count > 0) {
+		alerts.push({
+			key: 'without-lessons',
+			title: `${pluralize(withoutLessons.count, {
+				one: 'активный ученик',
+				few: 'активных ученика',
+				many: 'активных учеников'
+			})} без будущих занятий`,
+			text: (
+				<>
+					Запланируйте занятия или поставьте на паузу:{' '}
+					<StudentLinks
+						students={withoutLessons.students}
+						total={withoutLessons.count}
+					/>
+				</>
+			),
+			tone: 'warning',
+			icon: CalendarOff
 		})
 	}
 
 	if (expenses && expenses.pendingCount > 0) {
 		alerts.push({
-			title: `${pluralize(expenses.pendingCount, {
+			key: 'expenses',
+			title: pluralize(expenses.pendingCount, {
 				one: 'неоплаченный расход',
 				few: 'неоплаченных расхода',
 				many: 'неоплаченных расходов'
-			})}`,
-			text: `На сумму ${formatMoney(expenses.pendingAmount, summary.currency)}. Отметьте оплату в разделе «Расходы».`,
+			}),
+			text: (
+				<>
+					На сумму{' '}
+					{formatMoney(expenses.pendingAmount, summary.currency)}.{' '}
+					<Link href='/expenses' className={linkClassName}>
+						Открыть расходы
+					</Link>
+				</>
+			),
 			tone: 'warning',
 			icon: ReceiptText
-		})
-	}
-
-	if (lessons.canceledCount > 0) {
-		alerts.push({
-			title: `${pluralize(lessons.canceledCount, {
-				one: 'отменённое занятие',
-				few: 'отменённых занятия',
-				many: 'отменённых занятий'
-			})} за месяц`,
-			text: 'Проверьте причины отмен в разделе «Занятия».',
-			tone: 'warning',
-			icon: CalendarX2
 		})
 	}
 
@@ -85,7 +184,8 @@ export function ActionPrioritiesCard({
 }: {
 	summary?: DashboardSummaryResponse
 }) {
-	const alerts = summary ? getAlerts(summary) : []
+	const timezone = useSchoolTimezone()
+	const alerts = summary ? getAlerts(summary, timezone) : []
 
 	return (
 		<Card className='rounded-lg border-[#D8DED2] bg-[#F3F6EF] shadow-none'>
@@ -95,8 +195,7 @@ export function ActionPrioritiesCard({
 					Что сделать сегодня
 				</CardTitle>
 				<CardDescription>
-					Приоритеты, которые сильнее всего влияют на деньги и
-					удержание.
+					Дела, без которых теряются деньги и ученики.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className='space-y-3'>
@@ -105,7 +204,7 @@ export function ActionPrioritiesCard({
 
 					return (
 						<div
-							key={alert.title}
+							key={alert.key}
 							className='grid grid-cols-[36px_minmax(0,1fr)] gap-3 rounded-md border border-[#D8DED2] bg-white p-3'
 						>
 							<div
@@ -132,7 +231,9 @@ export function ActionPrioritiesCard({
 
 				{!alerts.length ? (
 					<p className='rounded-md border border-[#D8DED2] bg-white p-3 text-sm leading-5 text-[#66715F]'>
-						{summary ? 'Срочных задач нет.' : 'Загрузка…'}
+						{summary
+							? 'Срочных дел нет: занятия отмечены, долгов нет.'
+							: 'Загрузка…'}
 					</p>
 				) : null}
 			</CardContent>

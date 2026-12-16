@@ -1,10 +1,12 @@
 'use client'
 
+import dayjs from 'dayjs'
+import 'dayjs/locale/ru'
+
 import { useDashboardSummary } from '../api/use-dashboard-summary'
 
 import { ActionPrioritiesCard } from './action-priorities-card'
 import { DayScheduleCard } from './day-schedule-card'
-import { HeroSection } from './hero-section'
 import { LowBalanceCard } from './low-balance-card'
 import { MetricsGrid } from './metrics-grid'
 import { StudentHealthCard } from './student-health-card'
@@ -12,10 +14,22 @@ import { TeachersWorkloadCard } from './teachers-workload-card'
 
 export default function MainPage() {
 	const { data: summary, isError } = useDashboardSummary()
+	const today = summary ? dayjs(summary.today).locale('ru') : null
 
 	return (
 		<main className='min-h-svh bg-[#FBFCF8] text-[#101319]'>
 			<div className='mx-auto flex w-full max-w-[1480px] flex-col gap-5 px-4 py-4 sm:px-6 lg:px-8 lg:py-6'>
+				<header className='space-y-1'>
+					<h1 className='text-2xl font-semibold'>
+						Сводка школы{today ? ` за ${today.format('MMMM')}` : ''}
+					</h1>
+					<p className='text-sm text-[#66715F]'>
+						{today
+							? `Сегодня, ${today.format('D MMMM')}`
+							: 'Деньги, ученики и занятия'}
+					</p>
+				</header>
+
 				{isError ? (
 					<p
 						role='alert'
@@ -26,18 +40,16 @@ export default function MainPage() {
 					</p>
 				) : null}
 
-				<section className='grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(360px,0.6fr)]'>
-					<HeroSection summary={summary} />
-					<ActionPrioritiesCard summary={summary} />
-				</section>
-
 				<MetricsGrid summary={summary} />
+
+				<section className='grid items-start gap-4 xl:grid-cols-2'>
+					<ActionPrioritiesCard summary={summary} />
+					<DayScheduleCard lessons={summary?.todayLessons} />
+				</section>
 
 				<LowBalanceCard summary={summary} />
 
-				<DayScheduleCard lessons={summary?.todayLessons} />
-
-				<section className='grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]'>
+				<section className='grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]'>
 					<TeachersWorkloadCard teachers={summary?.teachers} />
 					<StudentHealthCard summary={summary} />
 				</section>
