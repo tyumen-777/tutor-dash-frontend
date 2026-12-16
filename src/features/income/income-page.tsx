@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, X } from 'lucide-react'
+import { Plus, Undo2, X } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
 
@@ -29,6 +29,7 @@ import {
 } from './income-filters'
 import { PaymentFormDialog } from './payment-form-dialog'
 import { paymentMethodOptions, paymentStatusOptions } from './payment-options'
+import { type RefundDialogState, RefundDialogs } from './payment-refunds'
 import type { PaymentResponse } from '@/api/generated/models'
 import { useCanManageFinance } from '@/features/auth/api/use-organization-role'
 import { formatPeriod } from '@/features/expenses/expense-filters'
@@ -79,6 +80,7 @@ type DialogState =
 	| { type: 'create' }
 	| { type: 'edit'; payment: PaymentResponse }
 	| { type: 'cancel'; payment: PaymentResponse }
+	| RefundDialogState
 	| null
 
 export default function IncomePage() {
@@ -101,7 +103,8 @@ export default function IncomePage() {
 			getColumns({
 				canManage,
 				onEdit: payment => setDialog({ type: 'edit', payment }),
-				onCancel: payment => setDialog({ type: 'cancel', payment })
+				onCancel: payment => setDialog({ type: 'cancel', payment }),
+				onRefund: setDialog
 			}),
 		[canManage]
 	)
@@ -114,6 +117,8 @@ export default function IncomePage() {
 	}
 
 	const summary = data?.summary
+	const onlyRefunds = filters.status === 'REFUNDED'
+	const hasRefunds = Number(summary?.refundedAmount) > 0
 	const currency = data?.items[0]?.currency
 	const averagePrice =
 		summary && summary.lessonsCount
@@ -124,7 +129,9 @@ export default function IncomePage() {
 		? 'Загрузка оплат…'
 		: isError
 			? 'Не удалось загрузить оплаты.'
-			: 'За выбранный период оплат нет.'
+			: onlyRefunds
+				? 'За выбранный период возвратов нет.'
+				: 'За выбранный период оплат нет.'
 
 	function closeDialog(open: boolean) {
 		if (!open) setDialog(null)
@@ -140,13 +147,23 @@ export default function IncomePage() {
 					</p>
 				</div>
 				{canManage ? (
-					<Button
-						size='lg'
-						onClick={() => setDialog({ type: 'create' })}
-					>
-						<Plus data-icon='inline-start' />
-						Внести оплату
-					</Button>
+					<div className='flex flex-wrap gap-2'>
+						<Button
+							size='lg'
+							variant='outline'
+							onClick={() => setDialog({ type: 'refund' })}
+						>
+							<Undo2 data-icon='inline-start' />
+							Вернуть деньги
+						</Button>
+						<Button
+							size='lg'
+							onClick={() => setDialog({ type: 'create' })}
+						>
+							<Plus data-icon='inline-start' />
+							Внести оплату
+						</Button>
+					</div>
 				) : null}
 			</div>
 
@@ -190,11 +207,21 @@ export default function IncomePage() {
 				className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'
 			>
 				<Stat
-					label='Поступило'
+					label={onlyRefunds ? 'Возвращено' : 'Поступило'}
 					value={
 						summary
-							? formatMoney(summary.totalAmount, currency)
+							? formatMoney(
+									onlyRefunds
+										? summary.refundedAmount
+										: summary.netAmount,
+									currency
+								)
 							: '—'
+					}
+					detail={
+						summary && hasRefunds && !onlyRefunds
+							? `${formatMoney(summary.totalAmount, currency)} − возвращено ${formatMoney(summary.refundedAmount, currency)}`
+							: undefined
 					}
 					tone='accent'
 				/>
@@ -249,6 +276,15 @@ export default function IncomePage() {
 					onOpenChange={closeDialog}
 				/>
 			) : null}
+			<RefundDialogs
+				state={
+					dialog?.type === 'refund' ||
+					dialog?.type === 'cancel-refund'
+						? dialog
+						: null
+				}
+				onClose={() => setDialog(null)}
+			/>
 		</div>
 	)
 }

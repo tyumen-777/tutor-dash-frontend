@@ -24,6 +24,8 @@ interface StudentComboboxProps {
 	value: StudentResponse | null
 	onValueChange: (student: StudentResponse | null) => void
 	invalid?: boolean
+	/** Искать и среди учеников в архиве. */
+	includeArchived?: boolean
 	/** Дополнительное содержимое строки списка справа от ФИО. */
 	renderMeta?: (student: StudentResponse) => ReactNode
 }
@@ -37,6 +39,7 @@ export function StudentCombobox({
 	value,
 	onValueChange,
 	invalid,
+	includeArchived,
 	renderMeta
 }: StudentComboboxProps) {
 	const [inputValue, setInputValue] = useState('')
@@ -47,7 +50,10 @@ export function StudentCombobox({
 			? ''
 			: inputValue.trim()
 	const debouncedQuery = useDebouncedValue(query, SEARCH_DELAY_MS)
-	const students = useStudentSearch(query ? debouncedQuery : '')
+	const students = useStudentSearch(
+		query ? debouncedQuery : '',
+		includeArchived
+	)
 
 	const found = students.data?.items ?? []
 	// Без поиска выбранный ученик стоит в списке, даже если его нет среди

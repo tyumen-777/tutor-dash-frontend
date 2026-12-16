@@ -1,8 +1,11 @@
-import { paymentMethodOptions, paymentStatusOptions } from './payment-options'
+import {
+	type PaymentStatusFilter,
+	paymentMethodOptions,
+	paymentStatusOptions
+} from './payment-options'
 import type {
 	ListPaymentsQuery,
-	PaymentResponseMethod,
-	PaymentResponseStatus
+	PaymentResponseMethod
 } from '@/api/generated/models'
 import { getDefaultPeriod } from '@/features/expenses/expense-filters'
 
@@ -10,7 +13,7 @@ export type IncomeFilters = {
 	from: string
 	to: string
 	method: PaymentResponseMethod | null
-	status: PaymentResponseStatus | null
+	status: PaymentStatusFilter | null
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -63,11 +66,16 @@ export function serializeIncomeFilters(filters: IncomeFilters) {
 }
 
 export function toListPaymentsQuery(filters: IncomeFilters): ListPaymentsQuery {
+	const { status } = filters
+
 	return {
 		from: filters.from,
 		to: filters.to,
 		method: filters.method ?? undefined,
-		status: filters.status ?? undefined,
+		// Период и способ в этом случае относятся к возврату, а не к оплате
+		...(status === 'REFUNDED'
+			? { hasRefunds: 'true' as const }
+			: { status: status ?? undefined }),
 		limit: 100
 	}
 }

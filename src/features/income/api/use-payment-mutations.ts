@@ -3,12 +3,15 @@
 import { useQueryClient } from '@tanstack/react-query'
 
 import { getDashboardControllerGetSummaryQueryKey } from '@/api/generated/dashboard/dashboard'
+import { getFinanceLogsControllerListLogsQueryKey } from '@/api/generated/finance-logs/finance-logs'
 import { getLessonsControllerListLessonsQueryKey } from '@/api/generated/lessons/lessons'
 import type { PaymentResponse } from '@/api/generated/models'
 import {
 	getPaymentsControllerListPaymentsQueryKey,
 	usePaymentsControllerCancelPayment,
+	usePaymentsControllerCancelRefund,
 	usePaymentsControllerCreatePayment,
+	usePaymentsControllerCreateRefund,
 	usePaymentsControllerUpdatePayment
 } from '@/api/generated/payments/payments'
 import {
@@ -31,6 +34,7 @@ function usePaymentCache() {
 				// Оплата может погасить долговые занятия
 				getLessonsControllerListLessonsQueryKey(),
 				getDashboardControllerGetSummaryQueryKey(),
+				getFinanceLogsControllerListLogsQueryKey(),
 				getStudentsControllerListStudentsQueryKey(),
 				getStudentsControllerGetStudentQueryKey(payment.student.id),
 				getStudentsControllerGetStudentBalanceQueryKey(
@@ -60,6 +64,22 @@ export function useCancelPayment() {
 	const refresh = usePaymentCache()
 
 	return usePaymentsControllerCancelPayment({
+		mutation: { onSuccess: refresh }
+	})
+}
+
+export function useCreateRefund() {
+	const refresh = usePaymentCache()
+
+	return usePaymentsControllerCreateRefund({
+		mutation: { onSuccess: refresh }
+	})
+}
+
+export function useCancelRefund() {
+	const refresh = usePaymentCache()
+
+	return usePaymentsControllerCancelRefund({
 		mutation: { onSuccess: refresh }
 	})
 }

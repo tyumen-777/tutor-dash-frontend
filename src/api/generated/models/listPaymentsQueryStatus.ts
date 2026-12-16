@@ -14,6 +14,5 @@ export type ListPaymentsQueryStatus =
 
 export const ListPaymentsQueryStatus = {
 	COMPLETED: 'COMPLETED',
-	CANCELED: 'CANCELED',
-	REFUNDED: 'REFUNDED'
+	CANCELED: 'CANCELED'
 } as const

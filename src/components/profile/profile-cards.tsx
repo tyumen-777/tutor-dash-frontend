@@ -14,10 +14,12 @@ type ProfileIcon = React.ComponentType<{
 export function Stat({
 	label,
 	value,
+	detail,
 	tone = 'default'
 }: {
 	label: string
 	value: string
+	detail?: string
 	tone?: 'default' | 'accent'
 }) {
 	return (
@@ -32,6 +34,9 @@ export function Stat({
 			>
 				{value}
 			</p>
+			{detail ? (
+				<p className='text-xs leading-4 text-[#5D665B]'>{detail}</p>
+			) : null}
 		</div>
 	)
 }

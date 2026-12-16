@@ -5,6 +5,7 @@
  * API documentation for EduDash
  * OpenAPI spec version: 1.0
  */
+import type { ListPaymentsQueryHasRefunds } from './listPaymentsQueryHasRefunds'
 import type { ListPaymentsQueryMethod } from './listPaymentsQueryMethod'
 import type { ListPaymentsQueryStatus } from './listPaymentsQueryStatus'
 
@@ -31,6 +32,8 @@ export interface ListPaymentsQuery {
 	method?: ListPaymentsQueryMethod
 	/** Filter by payment status. */
 	status?: ListPaymentsQueryStatus
+	/** true — only payments with refunds; from, to and method then apply to the refund instead of the payment. */
+	hasRefunds?: ListPaymentsQueryHasRefunds
 	/**
 	 * Page size.
 	 * @minimum 1

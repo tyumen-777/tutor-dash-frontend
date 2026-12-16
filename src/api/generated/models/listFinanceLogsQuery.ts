@@ -24,7 +24,7 @@ export interface ListFinanceLogsQuery {
 	to?: string
 	/** Operation: created, edited or canceled. */
 	action?: ListFinanceLogsQueryAction
-	/** What the operation was made on: a student payment, a teacher payout or closing / reopening a month. */
+	/** What the operation was made on: a student payment, a teacher payout, closing / reopening a month or a refund to a student. */
 	entityType?: ListFinanceLogsQueryEntityType
 	/**
 	 * Only operations related to this student.

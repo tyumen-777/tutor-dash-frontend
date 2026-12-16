@@ -4,7 +4,6 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { ArrowUpDown, MoreHorizontal } from 'lucide-react'
 import Link from 'next/link'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
 	DropdownMenu,
@@ -18,12 +17,15 @@ import {
 import { type DataTableFeatures } from '@/lib/data-table-features'
 import { formatMoney } from '@/lib/format-money'
 
+import { PAYMENT_METHOD_LABELS, getLessonPrice } from './payment-options'
 import {
-	PAYMENT_METHOD_LABELS,
-	PAYMENT_STATUS_BADGE_VARIANTS,
-	PAYMENT_STATUS_LABELS,
-	getLessonPrice
-} from './payment-options'
+	PaymentStatusBadge,
+	type RefundDialogState,
+	RefundMenuItems,
+	RefundNote,
+	RefundedLessonsNote,
+	hasRefundActions
+} from './payment-refunds'
 import type { PaymentResponse } from '@/api/generated/models'
 import { formatDate } from '@/features/expenses/format'
 import { getStudentFullName } from '@/features/students/format'
@@ -56,11 +58,13 @@ function SortableHeader({
 export function getColumns({
 	canManage,
 	onEdit,
-	onCancel
+	onCancel,
+	onRefund
 }: {
 	canManage: boolean
 	onEdit: (payment: PaymentResponse) => void
 	onCancel: (payment: PaymentResponse) => void
+	onRefund: (state: RefundDialogState) => void
 }) {
 	return columnHelper.columns([
 		columnHelper.accessor('paidOn', {
@@ -117,6 +121,7 @@ export function getColumns({
 					}
 				>
 					{formatMoney(row.original.amount, row.original.currency)}
+					<RefundNote payment={row.original} />
 				</div>
 			)
 		}),
@@ -125,6 +130,7 @@ export function getColumns({
 			cell: ({ row }) => (
 				<div className='text-right tabular-nums'>
 					{row.original.lessonsCount ?? '—'}
+					<RefundedLessonsNote payment={row.original} />
 				</div>
 			)
 		}),
@@ -152,13 +158,7 @@ export function getColumns({
 		}),
 		columnHelper.accessor('status', {
 			header: 'Статус',
-			cell: ({ row }) => (
-				<Badge
-					variant={PAYMENT_STATUS_BADGE_VARIANTS[row.original.status]}
-				>
-					{PAYMENT_STATUS_LABELS[row.original.status]}
-				</Badge>
-			)
+			cell: ({ row }) => <PaymentStatusBadge payment={row.original} />
 		}),
 		columnHelper.accessor(payment => payment.createdBy.name, {
 			id: 'createdBy',
@@ -205,12 +205,20 @@ export function getColumns({
 									>
 										Изменить
 									</DropdownMenuItem>
-									<DropdownMenuItem
-										variant='destructive'
-										onClick={() => onCancel(payment)}
-									>
-										Отменить оплату
-									</DropdownMenuItem>
+									{hasRefundActions(payment) ? (
+										<RefundMenuItems
+											payment={payment}
+											onSelect={onRefund}
+										/>
+									) : null}
+									{payment.refunds.length === 0 ? (
+										<DropdownMenuItem
+											variant='destructive'
+											onClick={() => onCancel(payment)}
+										>
+											Отменить оплату
+										</DropdownMenuItem>
+									) : null}
 								</>
 							) : null}
 						</DropdownMenuContent>

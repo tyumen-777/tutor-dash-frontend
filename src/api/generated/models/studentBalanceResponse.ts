@@ -24,6 +24,12 @@ export interface StudentBalanceResponse {
 	 */
 	lessonsUsed: number
 	/**
+	 * Unused lessons the student got the money back for.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 */
+	lessonsRefunded: number
+	/**
 	 * Lessons left on the balance; negative means lessons held on credit.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991

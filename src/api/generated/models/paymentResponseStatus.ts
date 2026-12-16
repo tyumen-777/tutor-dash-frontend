@@ -7,13 +7,12 @@
  */
 
 /**
- * Payment status.
+ * Payment status. A refunded payment stays COMPLETED, see refunds.
  */
 export type PaymentResponseStatus =
 	(typeof PaymentResponseStatus)[keyof typeof PaymentResponseStatus]
 
 export const PaymentResponseStatus = {
 	COMPLETED: 'COMPLETED',
-	CANCELED: 'CANCELED',
-	REFUNDED: 'REFUNDED'
+	CANCELED: 'CANCELED'
 } as const

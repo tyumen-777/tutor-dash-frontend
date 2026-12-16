@@ -1,6 +1,7 @@
 'use client'
 
-import { Archive } from 'lucide-react'
+import { Archive, Undo2 } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,9 @@ import {
 	parseApiError
 } from '@/api/errors'
 import type { StudentResponse } from '@/api/generated/models'
+import { useCanManageFinance } from '@/features/auth/api/use-organization-role'
 import { formatLessons } from '@/features/income/payment-options'
+import { RefundDialog } from '@/features/income/refund-dialog'
 
 function getArchiveErrorMessage(error: unknown) {
 	const apiError = parseApiError(error)
@@ -44,6 +47,8 @@ export function ArchiveStudentDialog({
 	onOpenChange: (open: boolean) => void
 }) {
 	const archiveStudent = useArchiveStudent()
+	const canRefund = useCanManageFinance()
+	const [refundOpen, setRefundOpen] = useState(false)
 	const fullName = getStudentFullName(student)
 	const requestError = archiveStudent.error
 		? getArchiveErrorMessage(archiveStudent.error)
@@ -53,6 +58,17 @@ export function ArchiveStudentDialog({
 		onOpenChange(nextOpen)
 
 		if (!nextOpen) archiveStudent.reset()
+	}
+
+	function handleRefund() {
+		handleOpenChange(false)
+		setRefundOpen(true)
+	}
+
+	// После возврата продолжаем перевод в архив
+	function handleRefundClose() {
+		setRefundOpen(false)
+		onOpenChange(true)
 	}
 
 	function handleArchive() {
@@ -65,6 +81,10 @@ export function ArchiveStudentDialog({
 				}
 			}
 		)
+	}
+
+	if (refundOpen) {
+		return <RefundDialog student={student} onClose={handleRefundClose} />
 	}
 
 	return (
@@ -93,14 +113,28 @@ export function ArchiveStudentDialog({
 				</DialogHeader>
 
 				{student.lessonsLeft > 0 ? (
-					<p
+					<div
 						role='note'
 						className='rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900'
 					>
-						Остаток оплаченных занятий:{' '}
-						{formatLessons(student.lessonsLeft)}. Он сохранится за
-						учеником и будет доступен после восстановления.
-					</p>
+						<p>
+							Остались оплаченные занятия: {student.lessonsLeft}.
+							Остаток сохранится за учеником, если не вернуть за
+							него деньги.
+						</p>
+						{canRefund ? (
+							<Button
+								type='button'
+								variant='outline'
+								size='sm'
+								className='mt-2'
+								onClick={handleRefund}
+							>
+								<Undo2 data-icon='inline-start' />
+								Вернуть деньги
+							</Button>
+						) : null}
+					</div>
 				) : student.lessonsLeft < 0 ? (
 					<p
 						role='note'

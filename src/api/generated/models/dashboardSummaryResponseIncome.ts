@@ -10,10 +10,12 @@
  * Money received from students.
  */
 export type DashboardSummaryResponseIncome = {
-	/** Completed payments this month. */
+	/** Completed payments this month minus refunds made this month. */
 	amount: string
-	/** Completed payments for the same days of the previous month. */
+	/** Completed payments minus refunds for the same days of the previous month. */
 	previousAmount: string
+	/** Refunds made this month. */
+	refundedAmount: string
 	/**
 	 * Completed payments this month.
 	 * @minimum -9007199254740991

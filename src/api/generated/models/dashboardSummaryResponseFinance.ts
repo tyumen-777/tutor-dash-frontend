@@ -19,7 +19,9 @@ export type DashboardSummaryResponseFinance = {
 	teacherPay: string
 	/** Paid expenses this month except teacher payouts. */
 	otherExpenses: string
-	/** revenue − teacherPay − otherExpenses. */
+	/** Value of the lessons refunded this month minus the money returned: positive when the school kept a part, negative when it returned more. */
+	refundDifference: string
+	/** revenue − teacherPay − otherExpenses + refundDifference. */
 	profit: string
 	/** Money in minus money out this month: income − paid expenses (payouts included). */
 	cashFlow: string

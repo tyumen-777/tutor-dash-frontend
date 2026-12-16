@@ -38,6 +38,7 @@ import { schoolNow, toSchoolTime } from '@/lib/school-time'
 
 import { useCreatePayment, useUpdatePayment } from './api/use-payment-mutations'
 import { usePayments } from './api/use-payments'
+import { NumberInput } from './number-input'
 import {
 	type PaymentFormValues,
 	getCreateDefaultValues,
@@ -47,6 +48,7 @@ import {
 	toUpdatePaymentRequest
 } from './payment-form-schema'
 import {
+	PAYMENT_HAS_REFUNDS_MESSAGE,
 	formatLessons,
 	getLessonPrice,
 	paymentMethodOptions
@@ -74,28 +76,6 @@ import { getStudentFullName } from '@/features/students/format'
 import { StudentCombobox } from '@/features/students/student-combobox'
 import { formatDate } from '@/features/teachers/format'
 
-function NumberInput({
-	value,
-	onChange,
-	...props
-}: Omit<React.ComponentProps<typeof Input>, 'value' | 'onChange'> & {
-	value: number | undefined
-	onChange: (value: number | undefined) => void
-}) {
-	return (
-		<Input
-			{...props}
-			type='number'
-			value={value ?? ''}
-			onChange={event => {
-				const next = event.target.value
-				onChange(next === '' ? undefined : Number(next))
-			}}
-			className='h-10'
-		/>
-	)
-}
-
 /**
  * Creates a payment (with an optional fixed student, e.g. from the student
  * profile) or edits an existing one when `payment` is passed.
@@ -120,7 +100,9 @@ export function PaymentFormDialog({
 	// Прошлые месяцы закрыты: при правке дату можно двигать только внутри
 	// текущего месяца, а оплату из закрытого месяца — не переносить вовсе
 	const monthStart = `${today.slice(0, 7)}-01`
-	const dateLocked = isEdit && payment.paidOn < monthStart
+	// Возврат посчитан по цене занятия и дате оплаты: пока он есть, их не меняют
+	const hasRefunds = isEdit && payment.refunds.length > 0
+	const dateLocked = hasRefunds || (isEdit && payment.paidOn < monthStart)
 	const defaultValues = useMemo(
 		() =>
 			payment
@@ -249,6 +231,10 @@ export function PaymentFormDialog({
 			form.setError('lessonsCount', {
 				message: 'Нельзя меньше, чем уже списано занятий'
 			})
+			return
+		}
+		if (hasMessage(apiError, 'has refunds')) {
+			setFormError(PAYMENT_HAS_REFUNDS_MESSAGE)
 			return
 		}
 		if (isClosedPeriodError(apiError)) {
@@ -408,6 +394,7 @@ export function PaymentFormDialog({
 												min={0}
 												step='0.01'
 												placeholder='12000'
+												disabled={hasRefunds}
 												aria-invalid={
 													fieldState.invalid
 												}
@@ -440,6 +427,7 @@ export function PaymentFormDialog({
 												min={1}
 												step='1'
 												placeholder='8'
+												disabled={hasRefunds}
 												aria-invalid={
 													fieldState.invalid
 												}
@@ -451,6 +439,14 @@ export function PaymentFormDialog({
 									)}
 								/>
 							</div>
+
+							{hasRefunds ? (
+								<p className='text-muted-foreground -mt-2 text-sm'>
+									По оплате оформлен возврат, поэтому сумму,
+									количество занятий и дату изменить нельзя.
+									Сначала отмените возврат.
+								</p>
+							) : null}
 
 							<p
 								aria-live='polite'
@@ -581,7 +577,7 @@ export function PaymentFormDialog({
 												}
 												className='h-10'
 											/>
-											{dateLocked ? (
+											{dateLocked && !hasRefunds ? (
 												<FieldDescription>
 													Месяц закрыт — дату изменить
 													нельзя

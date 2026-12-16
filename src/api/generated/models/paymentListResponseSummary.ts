@@ -12,6 +12,10 @@
 export type PaymentListResponseSummary = {
 	/** Sum of completed payments matching the filters, as a decimal string. */
 	totalAmount: string
+	/** Sum of refunds made in the period (by refund date, whatever the payment date is). */
+	refundedAmount: string
+	/** totalAmount − refundedAmount. */
+	netAmount: string
 	/**
 	 * Number of completed payments matching the filters.
 	 * @minimum -9007199254740991

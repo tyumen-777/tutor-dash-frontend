@@ -5,6 +5,7 @@
  * API documentation for EduDash
  * OpenAPI spec version: 1.0
  */
+import type { PaymentRefundResponse } from './paymentRefundResponse'
 import type { PaymentResponseCreatedBy } from './paymentResponseCreatedBy'
 import type { PaymentResponseMethod } from './paymentResponseMethod'
 import type { PaymentResponseStatus } from './paymentResponseStatus'
@@ -33,6 +34,13 @@ export interface PaymentResponse {
 	 */
 	lessonsCount: number | null
 	/**
+	 * Unused lessons of the package that can still be refunded; null if the payment is not linked to a package.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 * @nullable
+	 */
+	lessonsLeft: number | null
+	/**
 	 * Lesson duration (minutes) of the package; null if not specified.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991
@@ -47,7 +55,7 @@ export interface PaymentResponse {
 	debtLessonsSettled: number
 	/** Payment method. */
 	method: PaymentResponseMethod
-	/** Payment status. */
+	/** Payment status. A refunded payment stays COMPLETED, see refunds. */
 	status: PaymentResponseStatus
 	/**
 	 * Payment date (YYYY-MM-DD).
@@ -59,6 +67,16 @@ export interface PaymentResponse {
 	 * @nullable
 	 */
 	comment: string | null
+	/** Total money returned for this payment. */
+	refundedAmount: string
+	/**
+	 * Total lessons refunded from the package.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 */
+	refundedLessonsCount: number
+	/** Refunds of this payment, oldest first; canceled excluded. */
+	refunds: PaymentRefundResponse[]
 	/** User who registered the payment. */
 	createdBy: PaymentResponseCreatedBy
 	/**

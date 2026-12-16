@@ -19,9 +19,11 @@ const SEARCH_LIMIT = 20
 /**
  * Поиск ученика для выпадающих списков (оплата, занятие): ищет на сервере
  * по ФИО, телефону, email и Telegram среди всех, кроме архивных.
+ * С `includeArchived` — и среди архивных (например, чтобы вернуть деньги).
  */
-export function useStudentSearch(search: string) {
+export function useStudentSearch(search: string, includeArchived = false) {
 	const params: ListStudentsQuery = {
+		status: includeArchived ? 'ALL' : undefined,
 		search: search || undefined,
 		limit: SEARCH_LIMIT
 	}

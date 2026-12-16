@@ -13,14 +13,16 @@ export type HistoryEntity = FinanceLogResponseEntityType
 export const ENTITY_LABELS: Record<HistoryEntity, string> = {
 	PAYMENT: 'Оплаты учеников',
 	PAYOUT: 'Выплаты преподавателям',
-	PERIOD: 'Закрытие месяцев'
+	PERIOD: 'Закрытие месяцев',
+	REFUND: 'Возвраты ученикам'
 }
 
 // Родительный падеж для бейджа: «Внесение оплаты», «Отмена выплаты»
 export const ENTITY_OBJECT_LABELS: Record<HistoryEntity, string> = {
 	PAYMENT: 'оплаты',
 	PAYOUT: 'выплаты',
-	PERIOD: 'месяца'
+	PERIOD: 'месяца',
+	REFUND: 'возврата'
 }
 
 // Месяц не «вносят» и не «отменяют», а закрывают и открывают

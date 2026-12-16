@@ -41,6 +41,7 @@ function getFinanceMetrics({
 
 	const revenue = Number(finance.revenue)
 	const profit = Number(finance.profit)
+	const refundDifference = Number(finance.refundDifference)
 	const margin = revenue > 0 ? Math.round((profit / revenue) * 100) : null
 
 	return [
@@ -60,7 +61,11 @@ function getFinanceMetrics({
 			detail: `${margin === null ? '' : `Маржа ${margin}%. `}Выручка − зарплата ${formatMoney(
 				finance.teacherPay,
 				currency
-			)} − прочие расходы ${formatMoney(finance.otherExpenses, currency)}`,
+			)} − прочие расходы ${formatMoney(finance.otherExpenses, currency)}${
+				refundDifference
+					? ` ${refundDifference > 0 ? '+ удержано при возвратах' : '− возвращено сверх стоимости'} ${formatMoney(Math.abs(refundDifference), currency)}`
+					: ''
+			}`,
 			tone: profit < 0 ? 'danger' : 'good',
 			icon: PiggyBank
 		}
@@ -83,6 +88,9 @@ function getIncomeMetric({
 		value: formatMoney(income.amount, currency),
 		detail: [
 			`${payments}, прошлый месяц за те же дни — ${formatMoney(income.previousAmount, currency)}.`,
+			Number(income.refundedAmount)
+				? `Возвраты ${formatMoney(income.refundedAmount, currency)} уже вычтены.`
+				: null,
 			finance
 				? `После расходов осталось ${formatMoney(finance.cashFlow, currency)}. Предоплата за будущие занятия — ${formatMoney(finance.prepaid, currency)}.`
 				: null

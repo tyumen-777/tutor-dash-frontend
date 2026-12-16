@@ -1,5 +1,6 @@
 'use client'
 
+import dayjs from 'dayjs'
 import 'dayjs/locale/ru'
 import {
 	Archive,
@@ -13,12 +14,13 @@ import {
 	ReceiptText,
 	SearchX,
 	Trash2,
+	Undo2,
 	UserRound,
 	UsersRound
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 
 import {
 	ContactRow,
@@ -58,10 +60,14 @@ import {
 import { PaymentFormDialog } from '@/features/income/payment-form-dialog'
 import {
 	PAYMENT_METHOD_LABELS,
-	PAYMENT_STATUS_BADGE_VARIANTS,
-	PAYMENT_STATUS_LABELS,
 	formatLessons
 } from '@/features/income/payment-options'
+import {
+	PaymentStatusBadge,
+	type RefundDialogState,
+	RefundDialogs
+} from '@/features/income/payment-refunds'
+import { canRefund } from '@/features/income/refund-form-schema'
 import { useLessons } from '@/features/lessons/api/use-lessons'
 import {
 	LESSON_STATUS_BADGE_VARIANTS,
@@ -506,15 +512,16 @@ function Lessons({ studentId }: { studentId: string }) {
 	)
 }
 
-function Payments({
-	studentId,
-	isArchived
-}: {
-	studentId: string
-	isArchived: boolean
-}) {
+function Payments({ student }: { student: StudentResponse }) {
+	const studentId = student.id
+	const isArchived = student.status === 'ARCHIVED'
 	// Архивному ученику оплату не внести: сначала его нужно восстановить
-	const canManage = useCanManageFinance() && !isArchived
+	const canManageFinance = useCanManageFinance()
+	const canManage = canManageFinance && !isArchived
+	// Вернуть остаток можно и после ухода ученика в архив
+	const [refundDialog, setRefundDialog] = useState<RefundDialogState | null>(
+		null
+	)
 	const [dialogOpen, setDialogOpen] = useState(false)
 	const { data: balance } = useStudentBalance(studentId)
 	const { data, isPending, isError } = usePayments({ studentId, limit: 20 })
@@ -531,7 +538,11 @@ function Payments({
 					{balance ? (
 						<>
 							Начислено {balance.lessonsTotal}, использовано{' '}
-							{balance.lessonsUsed},{' '}
+							{balance.lessonsUsed}
+							{balance.lessonsRefunded
+								? `, возвращено ${balance.lessonsRefunded}`
+								: ''}
+							,{' '}
 							{balance.lessonsLeft < 0 ? (
 								<>
 									в долг{' '}
@@ -556,12 +567,26 @@ function Payments({
 						'—'
 					)}
 				</p>
-				{canManage ? (
-					<Button size='sm' onClick={() => setDialogOpen(true)}>
-						<Plus data-icon='inline-start' />
-						Внести оплату
-					</Button>
-				) : null}
+				<div className='flex flex-wrap gap-2'>
+					{canManageFinance && payments.some(canRefund) ? (
+						<Button
+							size='sm'
+							variant='outline'
+							onClick={() =>
+								setRefundDialog({ type: 'refund', student })
+							}
+						>
+							<Undo2 data-icon='inline-start' />
+							Вернуть деньги
+						</Button>
+					) : null}
+					{canManage ? (
+						<Button size='sm' onClick={() => setDialogOpen(true)}>
+							<Plus data-icon='inline-start' />
+							Внести оплату
+						</Button>
+					) : null}
+				</div>
 			</div>
 
 			{payments.length ? (
@@ -579,15 +604,7 @@ function Payments({
 											payment.currency
 										)}
 									</p>
-									<Badge
-										variant={
-											PAYMENT_STATUS_BADGE_VARIANTS[
-												payment.status
-											]
-										}
-									>
-										{PAYMENT_STATUS_LABELS[payment.status]}
-									</Badge>
+									<PaymentStatusBadge payment={payment} />
 								</div>
 								<p className='mt-2 text-sm leading-5 text-[#3D453D]'>
 									{payment.lessonsCount
@@ -598,6 +615,39 @@ function Payments({
 								<p className='mt-1 text-xs leading-4 text-[#5D665B]'>
 									{formatDate(payment.paidOn)}
 								</p>
+								{payment.refunds.map(refund => (
+									<div
+										key={refund.id}
+										className='mt-3 flex items-center justify-between gap-2 border-t border-[#D8DED2] pt-2 text-sm'
+									>
+										<p>
+											<span className='font-medium'>
+												Возврат{' '}
+												{formatMoney(
+													refund.amount,
+													payment.currency
+												)}
+											</span>
+											<span className='block text-xs text-[#5D665B]'>
+												{formatDate(refund.refundedOn)},{' '}
+												{formatLessons(
+													refund.lessonsCount
+												)}
+											</span>
+										</p>
+										{canManageFinance ? (
+											<CancelRefundButton
+												onClick={() =>
+													setRefundDialog({
+														type: 'cancel-refund',
+														payment,
+														refund
+													})
+												}
+											/>
+										) : null}
+									</div>
+								))}
 							</div>
 						))}
 					</div>
@@ -615,46 +665,88 @@ function Payments({
 							</TableHeader>
 							<TableBody>
 								{payments.map(payment => (
-									<TableRow key={payment.id}>
-										<TableCell className='font-medium text-[#101319]'>
-											{formatDate(payment.paidOn)}
-										</TableCell>
-										<TableCell className='tabular-nums'>
-											{formatMoney(
-												payment.amount,
-												payment.currency
-											)}
-										</TableCell>
-										<TableCell>
-											{payment.lessonsCount
-												? formatLessons(
-														payment.lessonsCount
-													)
-												: '—'}
-										</TableCell>
-										<TableCell>
-											{
-												PAYMENT_METHOD_LABELS[
-													payment.method
-												]
-											}
-										</TableCell>
-										<TableCell>
-											<Badge
-												variant={
-													PAYMENT_STATUS_BADGE_VARIANTS[
-														payment.status
-													]
-												}
-											>
+									<Fragment key={payment.id}>
+										<TableRow>
+											<TableCell className='font-medium text-[#101319]'>
+												{dayjs(payment.paidOn).format(
+													'DD.MM.YYYY'
+												)}
+											</TableCell>
+											<TableCell className='tabular-nums'>
+												{formatMoney(
+													payment.amount,
+													payment.currency
+												)}
+											</TableCell>
+											<TableCell>
+												{payment.lessonsCount
+													? formatLessons(
+															payment.lessonsCount
+														)
+													: '—'}
+											</TableCell>
+											<TableCell>
 												{
-													PAYMENT_STATUS_LABELS[
-														payment.status
+													PAYMENT_METHOD_LABELS[
+														payment.method
 													]
 												}
-											</Badge>
-										</TableCell>
-									</TableRow>
+											</TableCell>
+											<TableCell>
+												<PaymentStatusBadge
+													payment={payment}
+												/>
+											</TableCell>
+										</TableRow>
+										{payment.refunds.map(refund => (
+											<TableRow
+												key={refund.id}
+												className='text-[#5D665B]'
+											>
+												<TableCell>
+													Возврат{' '}
+													{dayjs(
+														refund.refundedOn
+													).format('DD.MM.YYYY')}
+												</TableCell>
+												<TableCell className='tabular-nums'>
+													−
+													{formatMoney(
+														refund.amount,
+														payment.currency
+													)}
+												</TableCell>
+												<TableCell>
+													−
+													{formatLessons(
+														refund.lessonsCount
+													)}
+												</TableCell>
+												<TableCell>
+													{
+														PAYMENT_METHOD_LABELS[
+															refund.method
+														]
+													}
+												</TableCell>
+												<TableCell>
+													{canManageFinance ? (
+														<CancelRefundButton
+															onClick={() =>
+																setRefundDialog(
+																	{
+																		type: 'cancel-refund',
+																		payment,
+																		refund
+																	}
+																)
+															}
+														/>
+													) : null}
+												</TableCell>
+											</TableRow>
+										))}
+									</Fragment>
 								))}
 							</TableBody>
 						</Table>
@@ -677,7 +769,20 @@ function Payments({
 					studentId={studentId}
 				/>
 			) : null}
+			<RefundDialogs
+				state={refundDialog}
+				onClose={() => setRefundDialog(null)}
+			/>
 		</SectionCard>
+	)
+}
+
+function CancelRefundButton({ onClick }: { onClick: () => void }) {
+	return (
+		<Button variant='ghost' size='sm' onClick={onClick}>
+			Отменить
+			<span className='sr-only'> возврат</span>
+		</Button>
 	)
 }
 
@@ -767,12 +872,7 @@ function StudentProfileContent({ studentId }: StudentProfilePageProps) {
 					<Contacts student={student} />
 					<Lessons studentId={student.id} />
 					{/* Платежи — финансы школы, преподавателю они не показываются */}
-					{isTeacherOnly ? null : (
-						<Payments
-							studentId={student.id}
-							isArchived={student.status === 'ARCHIVED'}
-						/>
-					)}
+					{isTeacherOnly ? null : <Payments student={student} />}
 				</div>
 				<div className='grid min-w-0 content-start gap-4'>
 					<StudentScheduleCard student={student} />

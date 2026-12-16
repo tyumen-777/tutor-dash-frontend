@@ -25,6 +25,7 @@ import { apiRequest } from '../../api-client'
 import type { BodyType, ErrorType } from '../../api-client'
 import type {
 	CreatePaymentRequest,
+	CreateRefundRequest,
 	PaymentListResponse,
 	PaymentResponse,
 	UpdatePaymentRequest
@@ -475,7 +476,7 @@ export function usePaymentsControllerGetPayment<
 }
 
 /**
- * Меняет сумму, количество занятий, дату, способ или комментарий проведённой оплаты. Количество занятий нельзя сделать меньше уже использованного. В закрытом месяце (и при переносе даты в него или из него) можно поправить только комментарий.
+ * Меняет сумму, количество занятий, дату, способ или комментарий проведённой оплаты. Количество занятий нельзя сделать меньше уже использованного. Пока по оплате есть возвраты, сумму, количество занятий и дату менять нельзя. В закрытом месяце (и при переносе даты в него или из него) можно поправить только комментарий.
  * @summary Изменение оплаты
  */
 export const paymentsControllerUpdatePayment = (
@@ -577,7 +578,7 @@ export const usePaymentsControllerUpdatePayment = <
 	)
 }
 /**
- * Переводит оплату в статус «Отменена» и аннулирует начисленный пакет. Оплата остаётся в истории. Если занятия из пакета уже списаны, отменить оплату нельзя.
+ * Переводит оплату в статус «Отменена» и аннулирует начисленный пакет. Оплата остаётся в истории. Если занятия из пакета уже списаны или по оплате есть возвраты, отменить её нельзя.
  * @summary Отмена оплаты
  */
 export const paymentsControllerCancelPayment = (
@@ -664,6 +665,207 @@ export const usePaymentsControllerCancelPayment = <
 > => {
 	return useMutation(
 		getPaymentsControllerCancelPaymentMutationOptions(options),
+		queryClient
+	)
+}
+/**
+ * Возвращает деньги за неиспользованные занятия пакета: занятия списываются с баланса, а сумма вычитается из поступлений месяца возврата. Сумма может отличаться от стоимости занятий — разница попадает в прибыль. Оплата при этом может быть из закрытого месяца, а ученик — в архиве.
+ * @summary Возврат денег
+ */
+export const paymentsControllerCreateRefund = (
+	id: string,
+	createRefundRequest: BodyType<CreateRefundRequest>,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<PaymentResponse>(
+		{
+			url: `/payments/${id}/refunds`,
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			data: createRefundRequest,
+			signal
+		},
+		options
+	)
+}
+
+export const getPaymentsControllerCreateRefundMutationKey = () =>
+	['paymentsControllerCreateRefund'] as const
+
+export const getPaymentsControllerCreateRefundMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof paymentsControllerCreateRefund>>,
+		TError,
+		PaymentsControllerCreateRefundMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof paymentsControllerCreateRefund>>,
+	TError,
+	PaymentsControllerCreateRefundMutationVariables,
+	TContext
+> => {
+	const mutationKey = getPaymentsControllerCreateRefundMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof paymentsControllerCreateRefund>>,
+		PaymentsControllerCreateRefundMutationVariables
+	> = props => {
+		const { id, data } = props ?? {}
+
+		return paymentsControllerCreateRefund(id, data, requestOptions)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type PaymentsControllerCreateRefundMutationResult = NonNullable<
+	Awaited<ReturnType<typeof paymentsControllerCreateRefund>>
+>
+export type PaymentsControllerCreateRefundMutationBody =
+	BodyType<CreateRefundRequest>
+export type PaymentsControllerCreateRefundMutationError = ErrorType<void>
+export type PaymentsControllerCreateRefundMutationVariables = {
+	id: string
+	data: BodyType<CreateRefundRequest>
+}
+
+/**
+ * @summary Возврат денег
+ */
+export const usePaymentsControllerCreateRefund = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof paymentsControllerCreateRefund>>,
+			TError,
+			PaymentsControllerCreateRefundMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof paymentsControllerCreateRefund>>,
+	TError,
+	PaymentsControllerCreateRefundMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getPaymentsControllerCreateRefundMutationOptions(options),
+		queryClient
+	)
+}
+/**
+ * Отменяет ошибочно оформленный возврат: занятия возвращаются в пакет и сначала гасят занятия, проведённые в долг.
+ * @summary Отмена возврата
+ */
+export const paymentsControllerCancelRefund = (
+	id: string,
+	refundId: string,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<PaymentResponse>(
+		{
+			url: `/payments/${id}/refunds/${refundId}/cancel`,
+			method: 'POST',
+			signal
+		},
+		options
+	)
+}
+
+export const getPaymentsControllerCancelRefundMutationKey = () =>
+	['paymentsControllerCancelRefund'] as const
+
+export const getPaymentsControllerCancelRefundMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof paymentsControllerCancelRefund>>,
+		TError,
+		PaymentsControllerCancelRefundMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof paymentsControllerCancelRefund>>,
+	TError,
+	PaymentsControllerCancelRefundMutationVariables,
+	TContext
+> => {
+	const mutationKey = getPaymentsControllerCancelRefundMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof paymentsControllerCancelRefund>>,
+		PaymentsControllerCancelRefundMutationVariables
+	> = props => {
+		const { id, refundId } = props ?? {}
+
+		return paymentsControllerCancelRefund(id, refundId, requestOptions)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type PaymentsControllerCancelRefundMutationResult = NonNullable<
+	Awaited<ReturnType<typeof paymentsControllerCancelRefund>>
+>
+
+export type PaymentsControllerCancelRefundMutationError = ErrorType<void>
+export type PaymentsControllerCancelRefundMutationVariables = {
+	id: string
+	refundId: string
+}
+
+/**
+ * @summary Отмена возврата
+ */
+export const usePaymentsControllerCancelRefund = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof paymentsControllerCancelRefund>>,
+			TError,
+			PaymentsControllerCancelRefundMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof paymentsControllerCancelRefund>>,
+	TError,
+	PaymentsControllerCancelRefundMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getPaymentsControllerCancelRefundMutationOptions(options),
 		queryClient
 	)
 }
