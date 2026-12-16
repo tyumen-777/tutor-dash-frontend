@@ -12,6 +12,7 @@ import type { DashboardSummaryResponseIncome } from './dashboardSummaryResponseI
 import type { DashboardSummaryResponseLessons } from './dashboardSummaryResponseLessons'
 import type { DashboardSummaryResponseLowBalanceStudentsItem } from './dashboardSummaryResponseLowBalanceStudentsItem'
 import type { DashboardSummaryResponsePeriod } from './dashboardSummaryResponsePeriod'
+import type { DashboardSummaryResponseRenewals } from './dashboardSummaryResponseRenewals'
 import type { DashboardSummaryResponseStudents } from './dashboardSummaryResponseStudents'
 import type { DashboardSummaryResponseTeachersItem } from './dashboardSummaryResponseTeachersItem'
 import type { DashboardSummaryResponseTodayLessonsItem } from './dashboardSummaryResponseTodayLessonsItem'
@@ -42,6 +43,8 @@ export interface DashboardSummaryResponse {
 	 */
 	finance: DashboardSummaryResponseFinance
 	students: DashboardSummaryResponseStudents
+	/** Renewals for packages that ran out in a 30-day period ending 15 days ago, so everyone has had 14 days to renew. Paused students excluded. */
+	renewals: DashboardSummaryResponseRenewals
 	lessons: DashboardSummaryResponseLessons
 	/** All lessons of today, earliest first. */
 	todayLessons: DashboardSummaryResponseTodayLessonsItem[]

@@ -13,6 +13,8 @@
 export type DashboardSummaryResponseFinance = {
 	/** Earned this month: held lessons priced by their package (package price / lessons in it). */
 	revenue: string
+	/** Earned in the same days of the previous month. */
+	previousRevenue: string
 	/** Teacher pay accrued for lessons held this month, paid out or not. */
 	teacherPay: string
 	/** Paid expenses this month except teacher payouts. */

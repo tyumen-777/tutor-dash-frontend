@@ -1,7 +1,14 @@
-import { Banknote, Hourglass, PiggyBank, UsersRound } from 'lucide-react'
+import dayjs from 'dayjs'
+import 'dayjs/locale/ru'
+import {
+	Banknote,
+	BookOpenCheck,
+	PiggyBank,
+	RefreshCw,
+	UsersRound
+} from 'lucide-react'
 
 import { formatMoney } from '@/lib/format-money'
-import { cn } from '@/lib/utils'
 
 import { getPercentChange, pluralize } from '../format'
 
@@ -9,12 +16,62 @@ import { type Metric, MetricCard } from './metric-card'
 import type { DashboardSummaryResponse } from '@/api/generated/models'
 import { useCanManageExpenses } from '@/features/auth/api/use-organization-role'
 
+function getChange(
+	current: string,
+	previous: string
+): Pick<Metric, 'delta' | 'trend' | 'tone'> {
+	const change = getPercentChange(current, previous)
+
+	if (change === null) return { tone: 'good' }
+
+	return {
+		delta: `${change > 0 ? '+' : ''}${change}%`,
+		trend: change >= 0 ? 'up' : 'down',
+		tone: change < 0 ? 'warning' : 'good'
+	}
+}
+
+// Выручка и прибыль есть только у ролей с доступом к расходам:
+// остальным карточки не показываем вовсе
+function getFinanceMetrics({
+	currency,
+	finance
+}: DashboardSummaryResponse): Metric[] {
+	if (!finance) return []
+
+	const revenue = Number(finance.revenue)
+	const profit = Number(finance.profit)
+	const margin = revenue > 0 ? Math.round((profit / revenue) * 100) : null
+
+	return [
+		{
+			label: 'Выручка',
+			value: formatMoney(finance.revenue, currency),
+			detail: `За проведённые занятия. Прошлый месяц за те же дни — ${formatMoney(
+				finance.previousRevenue,
+				currency
+			)}`,
+			...getChange(finance.revenue, finance.previousRevenue),
+			icon: BookOpenCheck
+		},
+		{
+			label: 'Прибыль',
+			value: formatMoney(finance.profit, currency),
+			detail: `${margin === null ? '' : `Маржа ${margin}%. `}Выручка − зарплата ${formatMoney(
+				finance.teacherPay,
+				currency
+			)} − прочие расходы ${formatMoney(finance.otherExpenses, currency)}`,
+			tone: profit < 0 ? 'danger' : 'good',
+			icon: PiggyBank
+		}
+	]
+}
+
 function getIncomeMetric({
 	currency,
 	income,
 	finance
 }: DashboardSummaryResponse): Metric {
-	const change = getPercentChange(income.amount, income.previousAmount)
 	const payments = pluralize(income.paymentsCount, {
 		one: 'оплата',
 		few: 'оплаты',
@@ -27,79 +84,60 @@ function getIncomeMetric({
 		detail: [
 			`${payments}, прошлый месяц за те же дни — ${formatMoney(income.previousAmount, currency)}.`,
 			finance
-				? `За вычетом оплаченных расходов — ${formatMoney(finance.cashFlow, currency)}.`
+				? `После расходов осталось ${formatMoney(finance.cashFlow, currency)}. Предоплата за будущие занятия — ${formatMoney(finance.prepaid, currency)}.`
 				: null
 		]
 			.filter(Boolean)
 			.join(' '),
-		delta: change === null ? null : `${change > 0 ? '+' : ''}${change}%`,
-		trend: change === null ? null : change >= 0 ? 'up' : 'down',
-		tone: change !== null && change < 0 ? 'warning' : 'good',
+		...getChange(income.amount, income.previousAmount),
 		icon: Banknote
 	}
 }
 
-// Прибыль и предоплата есть только у ролей с доступом к расходам:
-// остальным карточки не показываем вовсе
-function getFinanceMetrics({
-	currency,
-	finance
-}: DashboardSummaryResponse): Metric[] {
-	if (!finance) return []
-
-	return [
-		{
-			label: 'Прибыль',
-			value: formatMoney(finance.profit, currency),
-			detail: `Занятия ${formatMoney(finance.revenue, currency)} − зарплата ${formatMoney(
-				finance.teacherPay,
-				currency
-			)} − прочие расходы ${formatMoney(finance.otherExpenses, currency)}`,
-			tone: Number(finance.profit) < 0 ? 'danger' : 'good',
-			icon: PiggyBank
-		},
-		{
-			label: 'Предоплата учеников',
-			value: formatMoney(finance.prepaid, currency),
-			detail: 'Оплаченные, но ещё не проведённые занятия — школа должна их уроками',
-			tone: 'good',
-			icon: Hourglass
-		}
-	]
-}
-
 function getStudentsMetric({ students }: DashboardSummaryResponse): Metric {
+	const { attendingCount, joinedCount, leftCount, activeCount } = students
+	const net = joinedCount - leftCount
+
 	return {
-		label: 'Активные ученики',
-		value: String(students.activeCount),
-		detail: `${pluralize(students.newCount, {
-			one: 'новый',
-			few: 'новых',
-			many: 'новых'
-		})} за 30 дней`,
-		delta: students.newCount ? `+${students.newCount}` : null,
-		trend: students.newCount ? 'up' : null,
-		tone: 'good',
+		label: 'Занимаются',
+		value: String(attendingCount),
+		detail: `Были на занятии за 30 дней. Пришли: ${joinedCount}, ушли: ${leftCount}. В статусе «Активный» — ${activeCount}`,
+		delta: net ? `${net > 0 ? '+' : ''}${net}` : null,
+		trend: net < 0 ? 'down' : 'up',
+		tone: net < 0 ? 'warning' : 'good',
 		icon: UsersRound
 	}
 }
 
-function getLoadingMetrics(canSeeFinance: boolean): Metric[] {
-	return [
-		{ label: 'Поступления', icon: Banknote },
-		...(canSeeFinance
-			? [
-					{ label: 'Прибыль', icon: PiggyBank },
-					{ label: 'Предоплата учеников', icon: Hourglass }
-				]
-			: []),
-		{ label: 'Активные ученики', icon: UsersRound }
-	].map(metric => ({
-		...metric,
-		value: '—',
-		detail: 'Загрузка…',
-		tone: 'good'
-	}))
+function getRenewalsMetric({ renewals }: DashboardSummaryResponse): Metric {
+	const { from, to, endedCount, renewedCount } = renewals
+	const formatDay = (date: string) => dayjs(date).locale('ru').format('D MMM')
+	const period = `${formatDay(from)} – ${formatDay(to)}`
+
+	if (endedCount === 0) {
+		return {
+			label: 'Продления',
+			value: '—',
+			detail: `Ни у кого не закончился пакет за ${period}`,
+			tone: 'good',
+			icon: RefreshCw
+		}
+	}
+
+	return {
+		label: 'Продления',
+		value: `${renewedCount} из ${endedCount}`,
+		detail: `${Math.round((renewedCount / endedCount) * 100)}% купили новый пакет за 14 дней или заранее. Пакеты, которые закончились ${period}`,
+		tone: renewedCount / endedCount < 0.5 ? 'warning' : 'good',
+		icon: RefreshCw
+	}
+}
+
+function getLoadingMetric(
+	label: Metric['label'],
+	icon: Metric['icon']
+): Metric {
+	return { label, icon, value: '—', detail: 'Загрузка…', tone: 'good' }
 }
 
 export function MetricsGrid({
@@ -108,29 +146,55 @@ export function MetricsGrid({
 	summary?: DashboardSummaryResponse
 }) {
 	const canSeeFinance = useCanManageExpenses()
-	const metrics = summary
-		? [
-				getIncomeMetric(summary),
-				...getFinanceMetrics(summary),
-				getStudentsMetric(summary)
+	const moneyMetrics = summary
+		? [...getFinanceMetrics(summary), getIncomeMetric(summary)]
+		: [
+				...(canSeeFinance
+					? [
+							getLoadingMetric('Выручка', BookOpenCheck),
+							getLoadingMetric('Прибыль', PiggyBank)
+						]
+					: []),
+				getLoadingMetric('Поступления', Banknote)
 			]
-		: getLoadingMetrics(canSeeFinance)
+	const studentMetrics = summary
+		? [getStudentsMetric(summary), getRenewalsMetric(summary)]
+		: [
+				getLoadingMetric('Занимаются', UsersRound),
+				getLoadingMetric('Продления', RefreshCw)
+			]
+	// Без финансов карточек всего три — они помещаются в один ряд
+	const rows =
+		moneyMetrics.length > 1
+			? [
+					{
+						metrics: moneyMetrics,
+						className: 'grid gap-3 lg:grid-cols-3'
+					},
+					{
+						metrics: studentMetrics,
+						className: 'grid gap-3 sm:grid-cols-2'
+					}
+				]
+			: [
+					{
+						metrics: [...moneyMetrics, ...studentMetrics],
+						className: 'grid gap-3 lg:grid-cols-3'
+					}
+				]
 
 	return (
-		<section className='flex flex-col gap-2'>
-			<div
-				className={cn(
-					'grid gap-3 sm:grid-cols-2',
-					metrics.length > 2 && 'xl:grid-cols-4'
-				)}
-			>
-				{metrics.map(metric => (
-					<MetricCard key={metric.label} metric={metric} />
-				))}
-			</div>
+		<section className='flex flex-col gap-3'>
+			{rows.map(row => (
+				<div key={row.metrics[0].label} className={row.className}>
+					{row.metrics.map(metric => (
+						<MetricCard key={metric.label} metric={metric} />
+					))}
+				</div>
+			))}
 			{summary?.finance ? (
 				<p className='text-xs leading-5 text-[#66715F]'>
-					Прибыль считается по проведённым в месяце занятиям: цена
+					Выручка считается по проведённым в месяце занятиям: цена
 					занятия — стоимость пакета, делённая на число занятий в нём.
 					Зарплата учитывается в месяце занятий, а не в день выплаты.
 					Занятие в долг даёт выручку только после оплаты, а зарплату

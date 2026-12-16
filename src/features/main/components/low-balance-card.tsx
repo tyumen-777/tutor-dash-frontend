@@ -58,23 +58,25 @@ export function LowBalanceCard({
 				</CardTitle>
 				<CardDescription>
 					Активные ученики с остатком 0–1 оплаченное занятие — им пора
-					предложить продление.
+					предложить продление. «Оплатить до» — день первого занятия в
+					расписании, на которое оплаченных уже не хватит.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className='space-y-3'>
 				{students?.length ? (
 					<div className='overflow-hidden rounded-md border border-[#D8DED2]'>
-						<div className='hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_150px_150px_120px] gap-3 border-b border-[#D8DED2] bg-[#F7F9F4] px-3 py-2 text-xs text-[#66715F] md:grid'>
+						<div className='hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_130px_130px_130px_130px] gap-3 border-b border-[#D8DED2] bg-[#F7F9F4] px-3 py-2 text-xs text-[#66715F] xl:grid'>
 							<span>Ученик</span>
 							<span>Преподаватель</span>
 							<span>Последняя оплата</span>
 							<span>Последнее занятие</span>
+							<span>Оплатить до</span>
 							<span className='text-right'>Остаток</span>
 						</div>
 						{students.map(student => (
 							<div
 								key={student.id}
-								className='grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-[#D8DED2] p-3 last:border-b-0 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_150px_150px_120px] md:items-center'
+								className='grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-[#D8DED2] p-3 last:border-b-0 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_130px_130px_130px_130px] xl:items-center'
 							>
 								<Link
 									href={`/student/${student.id}`}
@@ -82,7 +84,7 @@ export function LowBalanceCard({
 								>
 									{getStudentFullName(student)}
 								</Link>
-								<div className='flex justify-end md:order-last'>
+								<div className='flex justify-end xl:order-last'>
 									<Badge
 										variant={
 											student.lessonsLeft <= 0
@@ -93,26 +95,41 @@ export function LowBalanceCard({
 										{formatLessonsLeft(student.lessonsLeft)}
 									</Badge>
 								</div>
-								<p className='col-span-2 truncate text-sm text-[#66715F] md:col-span-1'>
+								<p className='col-span-2 truncate text-sm text-[#66715F] xl:col-span-1'>
 									<TeacherLinks
 										teachers={student.teachers}
 										empty='Без преподавателя'
 									/>
 								</p>
-								<p className='col-span-2 text-sm text-[#66715F] md:col-span-1'>
-									<span className='md:hidden'>Оплата: </span>
+								<p className='col-span-2 text-sm text-[#66715F] xl:col-span-1'>
+									<span className='xl:hidden'>Оплата: </span>
 									{student.lastPaidOn
 										? formatDate(student.lastPaidOn)
 										: 'не было'}
 								</p>
-								<p className='col-span-2 text-sm text-[#66715F] md:col-span-1'>
-									<span className='md:hidden'>Занятие: </span>
+								<p className='col-span-2 text-sm text-[#66715F] xl:col-span-1'>
+									<span className='xl:hidden'>Занятие: </span>
 									{student.lastLessonAt
 										? toSchoolTime(
 												student.lastLessonAt,
 												timezone
 											).format('DD.MM.YYYY')
 										: 'не было'}
+								</p>
+								<p className='col-span-2 text-sm text-[#66715F] xl:col-span-1'>
+									<span className='xl:hidden'>
+										Оплатить до:{' '}
+									</span>
+									{student.firstUnpaidLessonAt ? (
+										<span className='font-medium text-[#101319]'>
+											{toSchoolTime(
+												student.firstUnpaidLessonAt,
+												timezone
+											).format('DD.MM.YYYY')}
+										</span>
+									) : (
+										'без даты'
+									)}
 								</p>
 							</div>
 						))}
