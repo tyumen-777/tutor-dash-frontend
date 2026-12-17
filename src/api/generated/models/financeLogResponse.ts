@@ -27,10 +27,10 @@ export interface FinanceLogResponse {
 	createdAt: string
 	/** Operation: created, edited or canceled. */
 	action: FinanceLogResponseAction
-	/** What the operation was made on: a student payment, a teacher payout, closing / reopening a month or a refund to a student. */
+	/** What the operation was made on: a student payment, a teacher payout, closing / reopening a month, a refund to a student or a change of a teacher hourly rate. */
 	entityType: FinanceLogResponseEntityType
 	/**
-	 * ID of the payment or refund, or of the SALARY expense for a payout.
+	 * ID of the payment, refund or teacher rate, or of the SALARY expense for a payout.
 	 * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
 	 */
 	entityId: string

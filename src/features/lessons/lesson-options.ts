@@ -1,7 +1,8 @@
 import { PAY_ROUNDING_STEP, formatPayShare } from './missed-pay'
 import type {
 	LessonResponse,
-	LessonResponseStatus
+	LessonResponseStatus,
+	TeacherResponseRateHistoryItem
 } from '@/api/generated/models'
 
 export const LESSON_STATUS_LABELS: Record<LessonResponseStatus, string> = {
@@ -84,6 +85,23 @@ export function getLessonDurationOptions(
 		value: String(value),
 		label: formatDuration(value)
 	}))
+}
+
+/**
+ * The rate that applies on a date (YYYY-MM-DD), mirroring the backend: the
+ * latest started one, or the very first for earlier dates.
+ */
+export function rateOn(
+	history: readonly TeacherResponseRateHistoryItem[],
+	date: string
+) {
+	const sorted = [...history].sort((a, b) =>
+		a.effectiveFrom.localeCompare(b.effectiveFrom)
+	)
+
+	return (
+		sorted.findLast(rate => rate.effectiveFrom <= date) ?? sorted[0] ?? null
+	)
 }
 
 /**

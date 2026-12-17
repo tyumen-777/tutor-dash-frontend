@@ -7,7 +7,7 @@
  */
 
 /**
- * Teacher fields to change; an empty string or null clears a contact field.
+ * Teacher fields to change; an empty string or null clears a contact field. The hourly rate is changed via /teachers/{id}/rates.
  */
 export interface UpdateTeacherRequest {
 	/**
@@ -29,8 +29,6 @@ export interface UpdateTeacherRequest {
 	 * @nullable
 	 */
 	telegram?: string | null
-	/** Hourly rate in the organization currency; applies to lessons created after the change. */
-	hourlyRate?: number | string
 	/**
 	 * Employment start date (YYYY-MM-DD).
 	 * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$

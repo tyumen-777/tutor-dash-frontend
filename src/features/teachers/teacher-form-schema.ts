@@ -106,9 +106,9 @@ function emptyToNull(value: string) {
 export function toUpdateTeacherRequest(
 	values: TeacherFormValues
 ): UpdateTeacherRequest {
+	// Ставка меняется отдельно, в TeacherRateDialog: у неё есть дата начала
 	return {
 		fullName: values.fullName,
-		hourlyRate: values.hourlyRate,
 		startedOn: values.startedOn,
 		phone: emptyToNull(values.phone),
 		email: emptyToNull(values.email),

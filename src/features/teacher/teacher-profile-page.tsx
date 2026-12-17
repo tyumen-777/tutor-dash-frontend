@@ -46,6 +46,7 @@ import {
 } from './api/use-teacher-activity'
 import { LessonsCalendar } from './lessons-calendar'
 import { TeacherAccessCard } from './teacher-access-card'
+import { TeacherRateSummary } from './teacher-rate-summary'
 import type {
 	LessonListResponse,
 	StudentResponse,
@@ -58,7 +59,7 @@ import {
 } from '@/features/auth/api/use-organization-role'
 import { usePayoutReport } from '@/features/payouts/api/use-payouts'
 import { getStudentFullName } from '@/features/students/format'
-import { formatDate, formatHourlyRate } from '@/features/teachers/format'
+import { formatDate } from '@/features/teachers/format'
 import { TeacherActions } from '@/features/teachers/teacher-actions'
 
 export function getMonthPeriod(month: Date): MonthPeriod {
@@ -154,14 +155,7 @@ function ProfileHeader({
 					<Separator className='my-6 bg-white/15' />
 
 					<div className='space-y-4'>
-						<div>
-							<p className='text-sm leading-5 text-white/60'>
-								Ставка
-							</p>
-							<p className='mt-1 text-sm leading-5 font-medium text-white'>
-								{formatHourlyRate(teacher.hourlyRate)}
-							</p>
-						</div>
+						<TeacherRateSummary teacher={teacher} />
 						<div>
 							<p className='text-sm leading-5 text-white/60'>
 								Работает с

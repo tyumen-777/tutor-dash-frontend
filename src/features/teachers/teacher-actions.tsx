@@ -3,6 +3,7 @@
 import {
 	Archive,
 	ArchiveRestore,
+	Banknote,
 	MoreHorizontal,
 	Pencil,
 	Trash2
@@ -23,6 +24,7 @@ import {
 import { ArchiveTeacherDialog } from './archive-teacher-dialog'
 import { DeleteTeacherDialog } from './delete-teacher-dialog'
 import { TeacherFormDialog } from './teacher-form-dialog'
+import { TeacherRateDialog } from './teacher-rate-dialog'
 import { useRestoreTeacherAction } from './use-restore-teacher-action'
 import type { TeacherResponse } from '@/api/generated/models'
 import { useCanManageTeachers } from '@/features/auth/api/use-organization-role'
@@ -45,6 +47,7 @@ export function TeacherActions({
 	const [archiveOpen, setArchiveOpen] = useState(false)
 	const [deleteOpen, setDeleteOpen] = useState(false)
 	const [editOpen, setEditOpen] = useState(false)
+	const [rateOpen, setRateOpen] = useState(false)
 	const { restore, isPending: isRestoring } = useRestoreTeacherAction()
 	const isRow = variant === 'row'
 
@@ -108,6 +111,10 @@ export function TeacherActions({
 								<Pencil />
 								Редактировать
 							</DropdownMenuItem>
+							<DropdownMenuItem onClick={() => setRateOpen(true)}>
+								<Banknote />
+								Изменить ставку
+							</DropdownMenuItem>
 							<DropdownMenuSeparator />
 							{teacher.isActive ? (
 								<DropdownMenuItem
@@ -147,6 +154,12 @@ export function TeacherActions({
 						teacher={teacher}
 						open={editOpen}
 						onOpenChange={setEditOpen}
+						onRateRequest={() => setRateOpen(true)}
+					/>
+					<TeacherRateDialog
+						teacher={teacher}
+						open={rateOpen}
+						onOpenChange={setRateOpen}
 					/>
 					<ArchiveTeacherDialog
 						teacher={teacher}

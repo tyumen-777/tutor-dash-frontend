@@ -14,7 +14,8 @@ export const ENTITY_LABELS: Record<HistoryEntity, string> = {
 	PAYMENT: 'Оплаты учеников',
 	PAYOUT: 'Выплаты преподавателям',
 	PERIOD: 'Закрытие месяцев',
-	REFUND: 'Возвраты ученикам'
+	REFUND: 'Возвраты ученикам',
+	RATE: 'Ставки преподавателей'
 }
 
 // Родительный падеж для бейджа: «Внесение оплаты», «Отмена выплаты»
@@ -22,7 +23,8 @@ export const ENTITY_OBJECT_LABELS: Record<HistoryEntity, string> = {
 	PAYMENT: 'оплаты',
 	PAYOUT: 'выплаты',
 	PERIOD: 'месяца',
-	REFUND: 'возврата'
+	REFUND: 'возврата',
+	RATE: 'ставки'
 }
 
 // Месяц не «вносят» и не «отменяют», а закрывают и открывают

@@ -7,7 +7,7 @@
  */
 
 /**
- * What the operation was made on: a student payment, a teacher payout, closing / reopening a month or a refund to a student.
+ * What the operation was made on: a student payment, a teacher payout, closing / reopening a month, a refund to a student or a change of a teacher hourly rate.
  */
 export type ListFinanceLogsQueryEntityType =
 	(typeof ListFinanceLogsQueryEntityType)[keyof typeof ListFinanceLogsQueryEntityType]
@@ -16,5 +16,6 @@ export const ListFinanceLogsQueryEntityType = {
 	PAYMENT: 'PAYMENT',
 	PAYOUT: 'PAYOUT',
 	PERIOD: 'PERIOD',
-	REFUND: 'REFUND'
+	REFUND: 'REFUND',
+	RATE: 'RATE'
 } as const

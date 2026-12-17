@@ -37,7 +37,8 @@ import { formatMoney } from '@/lib/format-money'
 import {
 	formatTimezoneCity,
 	getBrowserTimezone,
-	schoolNow
+	schoolNow,
+	toSchoolTime
 } from '@/lib/school-time'
 import { cn } from '@/lib/utils'
 
@@ -57,7 +58,8 @@ import {
 	FALLBACK_LESSON_DURATIONS,
 	calculateTeacherPay,
 	formatDuration,
-	getLessonDurationOptions
+	getLessonDurationOptions,
+	rateOn
 } from './lesson-options'
 import {
 	FALLBACK_MISSED_PAY_SHARE,
@@ -181,30 +183,30 @@ export function LessonFormDialog({
 		).map(teacher => ({
 			value: teacher.id,
 			label: teacher.fullName,
-			hourlyRate: Number(teacher.hourlyRate)
+			rateHistory: teacher.rateHistory
 		}))
 
-		// Ставка текущего преподавателя занятия уже зафиксирована, и он может быть в архиве
-		if (!lesson) return options
-
-		const current = {
-			value: lesson.teacher.id,
-			label: lesson.teacher.fullName,
-			hourlyRate: Number(lesson.teacherRate ?? 0)
+		// Преподаватель занятия может быть в архиве, тогда его нет в списке
+		if (
+			!lesson ||
+			options.some(option => option.value === lesson.teacher.id)
+		) {
+			return options
 		}
-		const found = options.find(option => option.value === current.value)
 
-		if (!found) return [current, ...options]
-		if (lesson.teacherRate === null) return options
-
-		return options.map(option =>
-			option.value === current.value ? current : option
-		)
+		return [
+			{
+				value: lesson.teacher.id,
+				label: lesson.teacher.fullName,
+				rateHistory: []
+			},
+			...options
+		]
 	}, [teachers.data, lesson, ownTeacher])
 
-	const [studentId, teacherId, durationMin, attendance] = useWatch({
+	const [studentId, teacherId, durationMin, attendance, date] = useWatch({
 		control: form.control,
-		name: ['studentId', 'teacherId', 'durationMin', 'attendance']
+		name: ['studentId', 'teacherId', 'durationMin', 'attendance', 'date']
 	})
 	const selectedStudent =
 		pickedStudent && pickedStudent.id === studentId ? pickedStudent : null
@@ -236,6 +238,24 @@ export function LessonFormDialog({
 	const selectedTeacher = teacherOptions.find(
 		option => option.value === teacherId
 	)
+	// Ставка на дату занятия. У редактируемого занятия она зафиксирована, пока
+	// не сменили преподавателя или дату на ту, где действует другая ставка
+	const rateHistory = selectedTeacher?.rateHistory ?? []
+	const datedRate = rateOn(rateHistory, date)
+	const keepsRate =
+		lesson !== undefined &&
+		lesson.teacherRate !== null &&
+		lesson.teacher.id === teacherId &&
+		datedRate?.effectiveFrom ===
+			rateOn(
+				rateHistory,
+				toSchoolTime(lesson.startsAt, timezone).format('YYYY-MM-DD')
+			)?.effectiveFrom
+	const hourlyRate = keepsRate
+		? Number(lesson.teacherRate)
+		: datedRate
+			? Number(datedRate.hourlyRate)
+			: null
 	const missed = attendance === 'MISSED'
 	// Отмеченный ранее пропуск хранит свою долю; новый — по настройке школы
 	const missedPayShare =
@@ -243,14 +263,10 @@ export function LessonFormDialog({
 			? lesson.missedPayShare
 			: (settings.data?.missedLessonPayShare ?? FALLBACK_MISSED_PAY_SHARE)
 	const teacherPay =
-		selectedTeacher && durationMin
+		hourlyRate !== null && durationMin
 			? missed
-				? calculateMissedPay(
-						selectedTeacher.hourlyRate,
-						durationMin,
-						missedPayShare
-					)
-				: calculateTeacherPay(selectedTeacher.hourlyRate, durationMin)
+				? calculateMissedPay(hourlyRate, durationMin, missedPayShare)
+				: calculateTeacherPay(hourlyRate, durationMin)
 			: null
 	// Без оплаченного остатка занятие проводится в долг и спишется со следующей оплаты
 	const onCredit =
@@ -578,12 +594,9 @@ export function LessonFormDialog({
 												</SelectGroup>
 											</SelectContent>
 										</Select>
-										{selectedTeacher ? (
+										{hourlyRate !== null ? (
 											<FieldDescription>
-												Ставка{' '}
-												{formatMoney(
-													selectedTeacher.hourlyRate
-												)}{' '}
+												Ставка {formatMoney(hourlyRate)}{' '}
 												в час
 											</FieldDescription>
 										) : null}

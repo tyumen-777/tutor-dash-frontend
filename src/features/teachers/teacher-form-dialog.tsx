@@ -24,12 +24,14 @@ import {
 	FieldGroup,
 	FieldLabel,
 	FieldLegend,
-	FieldSet
+	FieldSet,
+	FieldTitle
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
 import { useCreateTeacher } from './api/use-create-teacher'
 import { useUpdateTeacher } from './api/use-teacher-mutations'
+import { formatHourlyRate } from './format'
 import {
 	type TeacherFormValues,
 	teacherFormSchema,
@@ -82,11 +84,18 @@ function getInvalidFields(error: ApiError) {
 type ArchivedTeacher = { id: string; email: string | null }
 
 type TeacherFormDialogProps =
-	| { teacher?: undefined; open?: undefined; onOpenChange?: undefined }
+	| {
+			teacher?: undefined
+			open?: undefined
+			onOpenChange?: undefined
+			onRateRequest?: undefined
+	  }
 	| {
 			teacher: TeacherResponse
 			open: boolean
 			onOpenChange: (open: boolean) => void
+			// Ставка меняется в отдельном диалоге с датой начала
+			onRateRequest: () => void
 	  }
 
 /**
@@ -96,7 +105,8 @@ type TeacherFormDialogProps =
 export function TeacherFormDialog({
 	teacher,
 	open: controlledOpen,
-	onOpenChange
+	onOpenChange,
+	onRateRequest
 }: TeacherFormDialogProps) {
 	const isEdit = !!teacher
 	const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
@@ -296,7 +306,7 @@ export function TeacherFormDialog({
 									</DialogTitle>
 									<DialogDescription>
 										{isEdit
-											? 'Новая ставка применится к занятиям, созданным после сохранения. Очистите контакт, чтобы удалить его.'
+											? 'Очистите контакт, чтобы удалить его.'
 											: 'Заполните основные данные, ставку и добавьте способ связи.'}
 									</DialogDescription>
 								</div>
@@ -342,58 +352,92 @@ export function TeacherFormDialog({
 								<FieldSet>
 									<FieldLegend>Работа</FieldLegend>
 									<div className='grid gap-4 sm:grid-cols-2'>
-										<Controller
-											name='hourlyRate'
-											control={form.control}
-											render={({ field, fieldState }) => (
-												<Field
-													data-invalid={
-														fieldState.invalid
-													}
-												>
-													<FieldLabel
-														htmlFor={field.name}
-													>
-														Ставка в час, ₽
-													</FieldLabel>
-													<Input
-														id={field.name}
-														name={field.name}
-														ref={field.ref}
-														onBlur={field.onBlur}
-														onChange={event => {
-															const value =
-																event.target
-																	.value
-															field.onChange(
-																value === ''
-																	? undefined
-																	: Number(
-																			value
-																		)
+										{teacher ? (
+											<Field>
+												<FieldTitle>
+													Ставка в час
+												</FieldTitle>
+												<div className='flex h-10 items-center justify-between gap-2'>
+													<span className='text-sm'>
+														{formatHourlyRate(
+															teacher.hourlyRate
+														)}
+													</span>
+													<Button
+														type='button'
+														variant='outline'
+														size='sm'
+														onClick={() => {
+															handleOpenChange(
+																false
 															)
+															onRateRequest?.()
 														}}
-														value={
-															field.value ?? ''
-														}
-														type='number'
-														inputMode='decimal'
-														min={0}
-														step={0.01}
-														placeholder='1500'
-														aria-invalid={
+													>
+														Изменить ставку
+													</Button>
+												</div>
+											</Field>
+										) : (
+											<Controller
+												name='hourlyRate'
+												control={form.control}
+												render={({
+													field,
+													fieldState
+												}) => (
+													<Field
+														data-invalid={
 															fieldState.invalid
 														}
-														className='h-10'
-													/>
-													<FieldError
-														errors={[
-															fieldState.error
-														]}
-													/>
-												</Field>
-											)}
-										/>
+													>
+														<FieldLabel
+															htmlFor={field.name}
+														>
+															Ставка в час, ₽
+														</FieldLabel>
+														<Input
+															id={field.name}
+															name={field.name}
+															ref={field.ref}
+															onBlur={
+																field.onBlur
+															}
+															onChange={event => {
+																const value =
+																	event.target
+																		.value
+																field.onChange(
+																	value === ''
+																		? undefined
+																		: Number(
+																				value
+																			)
+																)
+															}}
+															value={
+																field.value ??
+																''
+															}
+															type='number'
+															inputMode='decimal'
+															min={0}
+															step={0.01}
+															placeholder='1500'
+															aria-invalid={
+																fieldState.invalid
+															}
+															className='h-10'
+														/>
+														<FieldError
+															errors={[
+																fieldState.error
+															]}
+														/>
+													</Field>
+												)}
+											/>
+										)}
 
 										<Controller
 											name='startedOn'
