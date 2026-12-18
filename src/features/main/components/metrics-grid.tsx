@@ -1,12 +1,5 @@
 import dayjs from 'dayjs'
 import 'dayjs/locale/ru'
-import {
-	Banknote,
-	BookOpenCheck,
-	PiggyBank,
-	RefreshCw,
-	UsersRound
-} from 'lucide-react'
 
 import { formatMoney } from '@/lib/format-money'
 
@@ -52,8 +45,7 @@ function getFinanceMetrics({
 				finance.previousRevenue,
 				currency
 			)}`,
-			...getChange(finance.revenue, finance.previousRevenue),
-			icon: BookOpenCheck
+			...getChange(finance.revenue, finance.previousRevenue)
 		},
 		{
 			label: 'Прибыль',
@@ -66,8 +58,7 @@ function getFinanceMetrics({
 					? ` ${refundDifference > 0 ? '+ удержано при возвратах' : '− возвращено сверх стоимости'} ${formatMoney(Math.abs(refundDifference), currency)}`
 					: ''
 			}`,
-			tone: profit < 0 ? 'danger' : 'good',
-			icon: PiggyBank
+			tone: profit < 0 ? 'danger' : 'good'
 		}
 	]
 }
@@ -97,8 +88,7 @@ function getIncomeMetric({
 		]
 			.filter(Boolean)
 			.join(' '),
-		...getChange(income.amount, income.previousAmount),
-		icon: Banknote
+		...getChange(income.amount, income.previousAmount)
 	}
 }
 
@@ -112,8 +102,7 @@ function getStudentsMetric({ students }: DashboardSummaryResponse): Metric {
 		detail: `Были на занятии за 30 дней. Пришли: ${joinedCount}, ушли: ${leftCount}. В статусе «Активный» — ${activeCount}`,
 		delta: net ? `${net > 0 ? '+' : ''}${net}` : null,
 		trend: net < 0 ? 'down' : 'up',
-		tone: net < 0 ? 'warning' : 'good',
-		icon: UsersRound
+		tone: net < 0 ? 'warning' : 'good'
 	}
 }
 
@@ -127,8 +116,7 @@ function getRenewalsMetric({ renewals }: DashboardSummaryResponse): Metric {
 			label: 'Продления',
 			value: '—',
 			detail: `Ни у кого не закончился пакет за ${period}`,
-			tone: 'good',
-			icon: RefreshCw
+			tone: 'good'
 		}
 	}
 
@@ -136,16 +124,12 @@ function getRenewalsMetric({ renewals }: DashboardSummaryResponse): Metric {
 		label: 'Продления',
 		value: `${renewedCount} из ${endedCount}`,
 		detail: `${Math.round((renewedCount / endedCount) * 100)}% купили новый пакет за 14 дней или заранее. Пакеты, которые закончились ${period}`,
-		tone: renewedCount / endedCount < 0.5 ? 'warning' : 'good',
-		icon: RefreshCw
+		tone: renewedCount / endedCount < 0.5 ? 'warning' : 'good'
 	}
 }
 
-function getLoadingMetric(
-	label: Metric['label'],
-	icon: Metric['icon']
-): Metric {
-	return { label, icon, value: '—', detail: 'Загрузка…', tone: 'good' }
+function getLoadingMetric(label: Metric['label']): Metric {
+	return { label, value: '—', detail: 'Загрузка…', tone: 'good' }
 }
 
 export function MetricsGrid({
@@ -159,17 +143,17 @@ export function MetricsGrid({
 		: [
 				...(canSeeFinance
 					? [
-							getLoadingMetric('Выручка', BookOpenCheck),
-							getLoadingMetric('Прибыль', PiggyBank)
+							getLoadingMetric('Выручка'),
+							getLoadingMetric('Прибыль')
 						]
 					: []),
-				getLoadingMetric('Поступления', Banknote)
+				getLoadingMetric('Поступления')
 			]
 	const studentMetrics = summary
 		? [getStudentsMetric(summary), getRenewalsMetric(summary)]
 		: [
-				getLoadingMetric('Занимаются', UsersRound),
-				getLoadingMetric('Продления', RefreshCw)
+				getLoadingMetric('Занимаются'),
+				getLoadingMetric('Продления')
 			]
 	// Без финансов карточек всего три — они помещаются в один ряд
 	const rows =

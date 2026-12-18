@@ -32,6 +32,14 @@ export default function TeachersPage() {
 
 	return (
 		<div className='container mx-auto py-10'>
+			<div className='mb-6 space-y-1'>
+				<h1 className='text-2xl font-semibold'>Преподаватели</h1>
+				<p className='text-muted-foreground text-sm'>
+					Контакты, ставки и дата начала работы. Те, кто больше не
+					работает, — в архиве.
+				</p>
+			</div>
+
 			<div
 				role='tablist'
 				aria-label='Статус преподавателей'
