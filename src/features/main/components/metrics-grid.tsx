@@ -142,19 +142,13 @@ export function MetricsGrid({
 		? [...getFinanceMetrics(summary), getIncomeMetric(summary)]
 		: [
 				...(canSeeFinance
-					? [
-							getLoadingMetric('Выручка'),
-							getLoadingMetric('Прибыль')
-						]
+					? [getLoadingMetric('Выручка'), getLoadingMetric('Прибыль')]
 					: []),
 				getLoadingMetric('Поступления')
 			]
 	const studentMetrics = summary
 		? [getStudentsMetric(summary), getRenewalsMetric(summary)]
-		: [
-				getLoadingMetric('Занимаются'),
-				getLoadingMetric('Продления')
-			]
+		: [getLoadingMetric('Занимаются'), getLoadingMetric('Продления')]
 	// Без финансов карточек всего три — они помещаются в один ряд
 	const rows =
 		moneyMetrics.length > 1
