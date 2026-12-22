@@ -131,16 +131,19 @@ export function StudentTelegramCard({ student }: { student: StudentResponse }) {
 					Telegram-бот не настроен на сервере.
 				</p>
 			) : (
-				<div className='grid gap-3'>
+				<div className='grid grid-cols-1 gap-3'>
 					{data.links.length ? (
-						<ul className='grid gap-2'>
+						<ul className='grid grid-cols-1 gap-2'>
 							{data.links.map(link => (
 								<li
 									key={link.id}
 									className='flex items-center gap-2'
 								>
 									<Badge variant='success'>Подключён</Badge>
-									<span className='min-w-0 flex-1 truncate text-sm text-[#101319]'>
+									<span
+										title={formatLinkName(link)}
+										className='min-w-0 flex-1 truncate text-sm text-[#101319]'
+									>
 										{formatLinkName(link)}
 									</span>
 									<Button
