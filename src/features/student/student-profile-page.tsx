@@ -9,6 +9,7 @@ import {
 	CheckCircle2,
 	Mail,
 	MessageCircle,
+	Pencil,
 	Phone,
 	Plus,
 	ReceiptText,
@@ -70,10 +71,14 @@ import {
 import { canRefund } from '@/features/income/refund-form-schema'
 import { useLessons } from '@/features/lessons/api/use-lessons'
 import {
+	FALLBACK_DEFAULT_LESSON_DURATION,
 	LESSON_STATUS_BADGE_VARIANTS,
-	LESSON_STATUS_LABELS
+	LESSON_STATUS_LABELS,
+	formatDuration,
+	getStudentLessonDuration
 } from '@/features/lessons/lesson-options'
 import { StudentScheduleCard } from '@/features/schedule/student-schedule-card'
+import { useOrganizationSettings } from '@/features/settings/api/use-organization-settings'
 import { ArchiveStudentDialog } from '@/features/students/archive-student-dialog'
 import { DeleteStudentDialog } from '@/features/students/delete-student-dialog'
 import {
@@ -83,6 +88,7 @@ import {
 	getAge,
 	getStudentFullName
 } from '@/features/students/format'
+import { StudentFormDialog } from '@/features/students/student-form-dialog'
 import { TIMEZONE_OPTIONS } from '@/features/students/timezones'
 import { useRestoreStudentAction } from '@/features/students/use-restore-student-action'
 import { formatStudyLevel } from '@/features/study-levels/format'
@@ -117,6 +123,7 @@ type StudentProfilePageProps = {
 
 function ProfileHeader({ student }: { student: StudentResponse }) {
 	const isTeacherOnly = useIsTeacherOnly()
+	const settings = useOrganizationSettings()
 	const fullName = getStudentFullName(student)
 	const subtitle = [
 		student.birthDate && formatAge(getAge(student.birthDate)),
@@ -182,6 +189,23 @@ function ProfileHeader({ student }: { student: StudentResponse }) {
 						)}
 						<div>
 							<p className='text-sm leading-5 text-white/60'>
+								Длительность занятия
+							</p>
+							<p className='mt-1 text-sm leading-5 font-medium text-white'>
+								{student.lessonDuration || settings.data
+									? formatDuration(
+											getStudentLessonDuration(
+												student,
+												settings.data
+													?.defaultLessonDuration ??
+													FALLBACK_DEFAULT_LESSON_DURATION
+											)
+										)
+									: '—'}
+							</p>
+						</div>
+						<div>
+							<p className='text-sm leading-5 text-white/60'>
 								Часовой пояс
 							</p>
 							<p className='mt-1 text-sm leading-5 font-medium text-white'>
@@ -236,6 +260,7 @@ function StatusAction({ student }: { student: StudentResponse }) {
 	const router = useRouter()
 	const canManage = useCanManageStudents()
 	const canDelete = useCanDeleteStudents()
+	const [editOpen, setEditOpen] = useState(false)
 	const [archiveOpen, setArchiveOpen] = useState(false)
 	const [deleteOpen, setDeleteOpen] = useState(false)
 	const { restore, isPending: isRestoring } = useRestoreStudentAction()
@@ -245,6 +270,14 @@ function StatusAction({ student }: { student: StudentResponse }) {
 
 	return (
 		<div className='ml-auto flex flex-wrap gap-2'>
+			<Button
+				variant='outline'
+				size='sm'
+				onClick={() => setEditOpen(true)}
+			>
+				<Pencil data-icon='inline-start' />
+				Редактировать
+			</Button>
 			{isArchived ? (
 				<Button
 					variant='outline'
@@ -275,6 +308,11 @@ function StatusAction({ student }: { student: StudentResponse }) {
 					Удалить
 				</Button>
 			) : null}
+			<StudentFormDialog
+				student={student}
+				open={editOpen}
+				onOpenChange={setEditOpen}
+			/>
 			<ArchiveStudentDialog
 				student={student}
 				open={archiveOpen}

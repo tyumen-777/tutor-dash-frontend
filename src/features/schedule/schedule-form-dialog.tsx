@@ -55,7 +55,8 @@ import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 import {
 	FALLBACK_DEFAULT_LESSON_DURATION,
 	FALLBACK_LESSON_DURATIONS,
-	getLessonDurationOptions
+	getLessonDurationOptions,
+	getStudentLessonDuration
 } from '@/features/lessons/lesson-options'
 import { useOrganizationSettings } from '@/features/settings/api/use-organization-settings'
 import { getStudentFullName } from '@/features/students/format'
@@ -113,11 +114,14 @@ export function ScheduleFormDialog({
 	const [formError, setFormError] = useState<string | null>(null)
 
 	const settings = useOrganizationSettings().data
-	const defaultDuration =
+	// Пока длительность не выбрали вручную — из карточки ученика
+	const defaultDuration = getStudentLessonDuration(
+		student,
 		settings?.defaultLessonDuration ?? FALLBACK_DEFAULT_LESSON_DURATION
+	)
 	const durationOptions = getLessonDurationOptions(
 		settings?.lessonDurations ?? FALLBACK_LESSON_DURATIONS,
-		rule?.durationMin
+		rule?.durationMin ?? student.lessonDuration
 	)
 	const teachers = useTeachers('active')
 	const teacherOptions = (teachers.data?.items ?? []).map(teacher => ({

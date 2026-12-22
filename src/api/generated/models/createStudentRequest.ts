@@ -48,6 +48,12 @@ export interface CreateStudentRequest {
 	birthDate?: string
 	/** IANA timezone of the student. Defaults to the organization timezone. */
 	timezone?: string
+	/**
+	 * Lesson duration of the student in minutes, one of those enabled in the school settings. Applies to new lessons only. Defaults to the school default duration.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 */
+	lessonDuration?: number
 	/** Initial status: LEAD (trial / prospect) or ACTIVE. */
 	status?: CreateStudentRequestStatus
 	/**

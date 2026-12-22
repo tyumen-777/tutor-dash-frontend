@@ -2,6 +2,7 @@ import { PAY_ROUNDING_STEP, formatPayShare } from './missed-pay'
 import type {
 	LessonResponse,
 	LessonResponseStatus,
+	StudentResponse,
 	TeacherResponseRateHistoryItem
 } from '@/api/generated/models'
 
@@ -68,16 +69,24 @@ export function formatDuration(minutes: number) {
 	return `${minutes} минут`
 }
 
+/** Lesson duration of a student: their own or the school default. */
+export function getStudentLessonDuration(
+	student: Pick<StudentResponse, 'lessonDuration'> | null | undefined,
+	schoolDefault: number
+) {
+	return student?.lessonDuration ?? schoolDefault
+}
+
 /**
- * Durations offered in the lesson form: those enabled in the school, plus the
- * current duration of an edited lesson even if the school has disabled it.
+ * Durations offered in a form: those enabled in the school, plus the current
+ * one (of an edited lesson or of the student) even if the school has disabled it.
  */
 export function getLessonDurationOptions(
 	enabled: readonly number[],
-	current?: number
+	current?: number | null
 ) {
 	const values =
-		current !== undefined && !enabled.includes(current)
+		current != null && !enabled.includes(current)
 			? [...enabled, current].sort((a, b) => a - b)
 			: enabled
 

@@ -42,7 +42,10 @@ export function StudentCombobox({
 	includeArchived,
 	renderMeta
 }: StudentComboboxProps) {
-	const [inputValue, setInputValue] = useState('')
+	// Форма может открыться с уже выбранным учеником
+	const [inputValue, setInputValue] = useState(() =>
+		value ? getStudentFullName(value) : ''
+	)
 	// Когда в поле стоит ФИО выбранного ученика, это не поиск — показываем
 	// весь список, чтобы можно было выбрать другого
 	const query =

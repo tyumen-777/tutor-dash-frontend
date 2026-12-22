@@ -58,7 +58,8 @@ import {
 import {
 	FALLBACK_DEFAULT_LESSON_DURATION,
 	FALLBACK_LESSON_DURATIONS,
-	getLessonDurationOptions
+	getLessonDurationOptions,
+	getStudentLessonDuration
 } from '@/features/lessons/lesson-options'
 import { useOrganizationSettings } from '@/features/settings/api/use-organization-settings'
 import { getStudentFullName } from '@/features/students/format'
@@ -94,19 +95,29 @@ function createSchema(timezone: string) {
 
 type PlanFormValues = z.infer<ReturnType<typeof createSchema>>
 
+// Преподаватель ученика подставляется, только если он один
+function getOnlyTeacherId(student?: StudentResponse | null) {
+	const active = (student?.teachers ?? []).filter(item => item.isActive)
+
+	return active.length === 1 ? active[0].id : ''
+}
+
 export type LessonSlot = { date?: string; time?: string; teacherId?: string }
 
 /**
- * Plans a lesson, or with `lesson` moves a planned one to another time. Mount
- * it only while open: the form takes its defaults once.
+ * Plans a lesson, or with `lesson` moves a planned one to another time. With
+ * `initialStudent` the student is preselected. Mount it only while open: the
+ * form takes its defaults once.
  */
 export function PlanLessonDialog({
 	lesson,
 	slot,
+	initialStudent,
 	onClose
 }: {
 	lesson?: LessonResponse
 	slot?: LessonSlot
+	initialStudent?: StudentResponse
 	onClose: (saved?: LessonResponse) => void
 }) {
 	const timezone = useSchoolTimezone()
@@ -118,15 +129,20 @@ export function PlanLessonDialog({
 	const schedule = useScheduleLesson()
 	const reschedule = useRescheduleLesson(lesson?.teacher.id ?? '')
 	const isPending = schedule.isPending || reschedule.isPending
-	const [student, setStudent] = useState<StudentResponse | null>(null)
+	const [student, setStudent] = useState<StudentResponse | null>(
+		initialStudent ?? null
+	)
 	const [formError, setFormError] = useState<string | null>(null)
 
 	const settings = useOrganizationSettings().data
-	const defaultDuration =
+	// Пока длительность не выбрали вручную — из карточки ученика
+	const defaultDuration = getStudentLessonDuration(
+		student,
 		settings?.defaultLessonDuration ?? FALLBACK_DEFAULT_LESSON_DURATION
+	)
 	const durationOptions = getLessonDurationOptions(
 		settings?.lessonDurations ?? FALLBACK_LESSON_DURATIONS,
-		lesson?.durationMin
+		lesson?.durationMin ?? student?.lessonDuration
 	)
 	const teachers = useTeachers('active')
 	const teacherOptions = (teachers.data?.items ?? []).map(teacher => ({
@@ -140,8 +156,11 @@ export function PlanLessonDialog({
 		const current = lesson ? toSchoolTime(lesson.startsAt, timezone) : null
 
 		return {
-			studentId: lesson?.student?.id ?? '',
-			teacherId: lesson?.teacher.id ?? slot?.teacherId ?? '',
+			studentId: lesson?.student?.id ?? initialStudent?.id ?? '',
+			teacherId:
+				lesson?.teacher.id ??
+				slot?.teacherId ??
+				getOnlyTeacherId(initialStudent),
 			date:
 				current?.format('YYYY-MM-DD') ??
 				slot?.date ??
@@ -158,11 +177,10 @@ export function PlanLessonDialog({
 			shouldValidate: form.formState.isSubmitted
 		})
 
-		// Преподаватель ученика подставляется, только если он один
-		const active = (next?.teachers ?? []).filter(item => item.isActive)
+		const teacherId = getOnlyTeacherId(next)
 
-		if (active.length === 1 && !form.getValues('teacherId')) {
-			form.setValue('teacherId', active[0].id, {
+		if (teacherId && !form.getValues('teacherId')) {
+			form.setValue('teacherId', teacherId, {
 				shouldValidate: form.formState.isSubmitted
 			})
 		}

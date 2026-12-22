@@ -21,8 +21,10 @@ import { useRestoreStudentAction } from './use-restore-student-action'
 import type { StudentResponse } from '@/api/generated/models'
 import {
 	useCanDeleteStudents,
+	useCanManageLessons,
 	useCanManageStudents
 } from '@/features/auth/api/use-organization-role'
+import { PlanLessonDialog } from '@/features/calendar/plan-lesson-dialog'
 
 export function StudentActions({ student }: { student: StudentResponse }) {
 	const canManage = useCanManageStudents()
@@ -32,6 +34,9 @@ export function StudentActions({ student }: { student: StudentResponse }) {
 	const [deleteOpen, setDeleteOpen] = useState(false)
 	const { restore, isPending: isRestoring } = useRestoreStudentAction()
 	const isArchived = student.status === 'ARCHIVED'
+	const [planOpen, setPlanOpen] = useState(false)
+	// Ученику в архиве занятия не планируются
+	const canPlan = useCanManageLessons() && !isArchived
 
 	return (
 		<>
@@ -62,7 +67,11 @@ export function StudentActions({ student }: { student: StudentResponse }) {
 							Редактировать
 						</DropdownMenuItem>
 					) : null}
-					<DropdownMenuItem>Запланировать занятие</DropdownMenuItem>
+					{canPlan ? (
+						<DropdownMenuItem onClick={() => setPlanOpen(true)}>
+							Запланировать занятие
+						</DropdownMenuItem>
+					) : null}
 					{canManage ? (
 						<>
 							<DropdownMenuSeparator />
@@ -97,6 +106,13 @@ export function StudentActions({ student }: { student: StudentResponse }) {
 					) : null}
 				</DropdownMenuContent>
 			</DropdownMenu>
+
+			{planOpen ? (
+				<PlanLessonDialog
+					initialStudent={student}
+					onClose={() => setPlanOpen(false)}
+				/>
+			) : null}
 
 			{canManage ? (
 				<>

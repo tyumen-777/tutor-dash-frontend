@@ -27,11 +27,11 @@ export interface CreateLessonRequest {
 	 */
 	startsAt: string
 	/**
-	 * Lesson duration in minutes: one of 30, 45, 60, 90 enabled in the school settings.
+	 * Lesson duration in minutes. Defaults to the duration of the student (or the school default). Teachers cannot register a different one.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991
 	 */
-	durationMin: number
+	durationMin?: number
 	/**
 	 * Lesson topic.
 	 * @maxLength 500

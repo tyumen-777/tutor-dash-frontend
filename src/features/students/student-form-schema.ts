@@ -84,6 +84,8 @@ export const studentFormSchema = z.object({
 	levelId: z.string(),
 	// '' — часовой пояс организации
 	timezone: z.string(),
+	// '' — длительность школы по умолчанию
+	lessonDuration: z.string(),
 	phone: optionalPhoneSchema,
 	email: optionalEmailSchema,
 	telegram: optionalTelegramSchema,
@@ -111,6 +113,9 @@ export function toCreateStudentRequest(
 		teacherIds: values.teacherIds,
 		levelId: emptyToUndefined(values.levelId),
 		timezone: emptyToUndefined(values.timezone),
+		lessonDuration: values.lessonDuration
+			? Number(values.lessonDuration)
+			: undefined,
 		phone: emptyToUndefined(values.phone),
 		email: emptyToUndefined(values.email),
 		telegram: emptyToUndefined(values.telegram),
@@ -141,6 +146,7 @@ export function toStudentFormValues(
 		teacherIds: student.teachers.map(teacher => teacher.id),
 		levelId: student.level?.id ?? '',
 		timezone: student.timezone ?? '',
+		lessonDuration: student.lessonDuration?.toString() ?? '',
 		phone: student.phone ?? '',
 		email: student.email ?? '',
 		telegram: student.telegram ?? '',
@@ -164,6 +170,9 @@ export function toUpdateStudentRequest(
 		teacherIds: values.teacherIds,
 		levelId: emptyToNull(values.levelId),
 		timezone: emptyToNull(values.timezone),
+		lessonDuration: values.lessonDuration
+			? Number(values.lessonDuration)
+			: null,
 		phone: emptyToNull(values.phone),
 		email: emptyToNull(values.email),
 		telegram: emptyToNull(values.telegram),

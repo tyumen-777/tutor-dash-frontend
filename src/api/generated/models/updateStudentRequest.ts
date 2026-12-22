@@ -59,6 +59,13 @@ export interface UpdateStudentRequest {
 	 * @nullable
 	 */
 	timezone?: string | null
+	/**
+	 * Lesson duration of the student in minutes, one of those enabled in the school settings. Applies to new lessons only. Defaults to the school default duration.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 * @nullable
+	 */
+	lessonDuration?: number | null
 	/** LEAD, ACTIVE or PAUSED. An archived student is returned via POST /students/:id/restore. */
 	status?: UpdateStudentRequestStatus
 	/**

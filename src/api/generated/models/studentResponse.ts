@@ -59,6 +59,13 @@ export interface StudentResponse {
 	 * @nullable
 	 */
 	timezone: string | null
+	/**
+	 * Lesson duration of the student in minutes; null means the school default duration.
+	 * @minimum -9007199254740991
+	 * @maximum 9007199254740991
+	 * @nullable
+	 */
+	lessonDuration: number | null
 	/** Student status. */
 	status: StudentResponseStatus
 	/**

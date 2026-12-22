@@ -59,6 +59,7 @@ import {
 	calculateTeacherPay,
 	formatDuration,
 	getLessonDurationOptions,
+	getStudentLessonDuration,
 	rateOn
 } from './lesson-options'
 import {
@@ -135,10 +136,6 @@ export function LessonFormDialog({
 		settings.data?.lessonDurations ?? FALLBACK_LESSON_DURATIONS
 	const defaultDuration =
 		settings.data?.defaultLessonDuration ?? FALLBACK_DEFAULT_LESSON_DURATION
-	const durationOptions = useMemo(
-		() => getLessonDurationOptions(enabledDurations, lesson?.durationMin),
-		[enabledDurations, lesson?.durationMin]
-	)
 	const getDefaults = useCallback(
 		() =>
 			lesson
@@ -210,6 +207,18 @@ export function LessonFormDialog({
 	})
 	const selectedStudent =
 		pickedStudent && pickedStudent.id === studentId ? pickedStudent : null
+	// Длительность задаёт карточка ученика; преподаватель её не меняет
+	const durationLocked = !isEdit && isTeacherOnly
+	const studentDuration = getStudentLessonDuration(
+		selectedStudent,
+		defaultDuration
+	)
+	const currentDuration =
+		lesson?.durationMin ?? selectedStudent?.lessonDuration
+	const durationOptions = useMemo(
+		() => getLessonDurationOptions(enabledDurations, currentDuration),
+		[enabledDurations, currentDuration]
+	)
 	const studentTeacherIds = useMemo(
 		() =>
 			(selectedStudent?.teachers ?? [])
@@ -263,7 +272,9 @@ export function LessonFormDialog({
 			? lesson.missedPayShare
 			: (settings.data?.missedLessonPayShare ?? FALLBACK_MISSED_PAY_SHARE)
 	const teacherPay =
-		hourlyRate !== null && durationMin
+		hourlyRate !== null &&
+		durationMin &&
+		(!durationLocked || selectedStudent)
 			? missed
 				? calculateMissedPay(hourlyRate, durationMin, missedPayShare)
 				: calculateTeacherPay(hourlyRate, durationMin)
@@ -272,14 +283,14 @@ export function LessonFormDialog({
 	const onCredit =
 		!isEdit && selectedStudent != null && selectedStudent.lessonsLeft <= 0
 
-	// Длительность школы подставляется отдельно от сброса формы: настройки
+	// Длительность ученика (или школы) подставляется отдельно от сброса формы: настройки
 	// могут прийти уже после открытия, и заполненная форма не должна сбрасываться
 	useEffect(() => {
 		if (!open || isEdit) return
 		if (form.getFieldState('durationMin').isDirty) return
 
-		form.setValue('durationMin', defaultDuration)
-	}, [open, isEdit, defaultDuration, form])
+		form.setValue('durationMin', studentDuration)
+	}, [open, isEdit, studentDuration, form])
 
 	// Длительность урока не совпадает с длительностью абонемента: занятие всё
 	// равно спишется одно, поэтому только предупреждаем
@@ -287,7 +298,9 @@ export function LessonFormDialog({
 		query: { enabled: open && !isEdit && Boolean(studentId) }
 	})
 	const packageDuration =
-		!isEdit && selectedStudent ? balance.data?.nextLessonDuration : null
+		!isEdit && !isTeacherOnly && selectedStudent
+			? balance.data?.nextLessonDuration
+			: null
 	const durationMismatch =
 		packageDuration != null &&
 		durationMin != null &&
@@ -409,7 +422,13 @@ export function LessonFormDialog({
 		}
 
 		createLesson.mutate(
-			{ data: toCreateLessonRequest(values, timezone) },
+			{
+				data: {
+					...toCreateLessonRequest(values, timezone),
+					// Для преподавателя длительность определяет сервер
+					...(durationLocked && { durationMin: undefined })
+				}
+			},
 			{
 				onSuccess: lesson => {
 					const title =
@@ -679,9 +698,13 @@ export function LessonFormDialog({
 											</FieldLabel>
 											<Select
 												items={durationOptions}
-												disabled={topicOnly}
+												disabled={
+													topicOnly || durationLocked
+												}
 												value={
-													field.value
+													field.value &&
+													(!durationLocked ||
+														selectedStudent)
 														? String(field.value)
 														: null
 												}
@@ -732,6 +755,13 @@ export function LessonFormDialog({
 									)}
 								/>
 							</div>
+
+							{durationLocked ? (
+								<p className='text-muted-foreground -mt-2 text-sm'>
+									Длительность задаётся в карточке ученика, её
+									меняет администратор школы.
+								</p>
+							) : null}
 
 							<Controller
 								name='attendance'
@@ -830,7 +860,8 @@ export function LessonFormDialog({
 										округление вверх до {PAY_ROUNDING_STEP}{' '}
 										₽
 									</span>
-								) : durationMin && durationMin !== 60 ? (
+								) : teacherPay !== null &&
+								  durationMin !== 60 ? (
 									<span className='text-muted-foreground'>
 										{' '}
 										· ставка / 60 × {durationMin},

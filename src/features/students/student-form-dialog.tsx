@@ -72,8 +72,15 @@ import {
 	parseApiError
 } from '@/api/errors'
 import type { StudentResponse } from '@/api/generated/models'
+import { getOrganizationControllerGetOrganizationQueryKey } from '@/api/generated/organization/organization'
 import { getStudyLevelsControllerListStudyLevelsQueryKey } from '@/api/generated/study-levels/study-levels'
 import { getTeachersControllerListTeachersQueryKey } from '@/api/generated/teachers/teachers'
+import {
+	FALLBACK_LESSON_DURATIONS,
+	formatDuration,
+	getLessonDurationOptions
+} from '@/features/lessons/lesson-options'
+import { useOrganizationSettings } from '@/features/settings/api/use-organization-settings'
 import { useStudyLevels } from '@/features/study-levels/api/use-study-levels'
 import { formatStudyLevel } from '@/features/study-levels/format'
 import { useTeachers } from '@/features/teachers/api/use-teachers'
@@ -88,6 +95,7 @@ const defaultValues: StudentFormValues = {
 	teacherIds: [],
 	levelId: '',
 	timezone: '',
+	lessonDuration: '',
 	phone: '',
 	email: '',
 	telegram: '',
@@ -151,6 +159,7 @@ export function StudentFormDialog({
 	const mutation = isEdit ? updateStudent : createStudent
 	const teachers = useTeachers('active')
 	const studyLevels = useStudyLevels()
+	const settings = useOrganizationSettings()
 	const [formError, setFormError] = useState<string | null>(null)
 	const canEditStatus = !student || hasEditableStatus(student)
 	const statusOptions = isEdit ? editStatusOptions : createStatusOptions
@@ -169,6 +178,23 @@ export function StudentFormDialog({
 			}))
 		],
 		[studyLevels.data]
+	)
+
+	const durationOptions = useMemo(
+		() => [
+			{
+				value: '',
+				label: settings.data
+					? `По умолчанию школы (${formatDuration(settings.data.defaultLessonDuration)})`
+					: 'По умолчанию школы'
+			},
+			// Длительность ученика остаётся в списке, даже если школа её отключила
+			...getLessonDurationOptions(
+				settings.data?.lessonDurations ?? FALLBACK_LESSON_DURATIONS,
+				student?.lessonDuration
+			)
+		],
+		[settings.data, student?.lessonDuration]
 	)
 
 	const teacherAnchor = useComboboxAnchor()
@@ -256,6 +282,17 @@ export function StudentFormDialog({
 				})
 				void queryClient.invalidateQueries({
 					queryKey: getStudyLevelsControllerListStudyLevelsQueryKey()
+				})
+				return
+			}
+
+			// Длительность отключили в настройках, пока форма была открыта
+			if (hasMessage(apiError, 'Lesson duration')) {
+				form.setError('lessonDuration', {
+					message: 'Длительность отключена в школе, выберите другую'
+				})
+				void queryClient.invalidateQueries({
+					queryKey: getOrganizationControllerGetOrganizationQueryKey()
 				})
 				return
 			}
@@ -763,6 +800,81 @@ export function StudentFormDialog({
 									/>
 
 									<Controller
+										name='lessonDuration'
+										control={form.control}
+										render={({ field, fieldState }) => (
+											<Field
+												data-invalid={
+													fieldState.invalid
+												}
+											>
+												<FieldLabel
+													htmlFor={field.name}
+												>
+													Длительность занятия
+												</FieldLabel>
+												<Select
+													items={durationOptions}
+													value={field.value}
+													onValueChange={value =>
+														field.onChange(
+															value ?? ''
+														)
+													}
+													disabled={
+														settings.isPending
+													}
+												>
+													<SelectTrigger
+														id={field.name}
+														aria-invalid={
+															fieldState.invalid
+														}
+														className='w-full data-[size=default]:h-10'
+													>
+														<SelectValue />
+													</SelectTrigger>
+													<SelectContent
+														alignItemWithTrigger={
+															false
+														}
+													>
+														<SelectGroup>
+															{durationOptions.map(
+																option => (
+																	<SelectItem
+																		key={
+																			option.value
+																		}
+																		value={
+																			option.value
+																		}
+																	>
+																		{
+																			option.label
+																		}
+																	</SelectItem>
+																)
+															)}
+														</SelectGroup>
+													</SelectContent>
+												</Select>
+												{isEdit ? (
+													<FieldDescription>
+														Действует для новых
+														занятий. Расписание и
+														запланированные занятия
+														не изменятся
+													</FieldDescription>
+												) : null}
+												<FieldError
+													errors={[fieldState.error]}
+												/>
+											</Field>
+										)}
+									/>
+
+									<Controller
 										name='timezone'
 										control={form.control}
 										render={({ field, fieldState }) => (
@@ -770,7 +882,6 @@ export function StudentFormDialog({
 												data-invalid={
 													fieldState.invalid
 												}
-												className='sm:col-span-2'
 											>
 												<FieldLabel
 													htmlFor={field.name}
