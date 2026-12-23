@@ -105,7 +105,7 @@ function InviteLink({
 	}
 
 	return (
-		<div className='grid gap-2 rounded-md border border-[#D8DED2] bg-[#F6F8F4] p-3'>
+		<div className='grid grid-cols-1 gap-2 rounded-md border border-[#D8DED2] bg-[#F6F8F4] p-3'>
 			<p className='text-sm leading-5 text-[#3D453D]'>
 				Ссылка для получателя «{recipient.label}». Нужно открыть её и
 				нажать «Старт» в Telegram. Ссылка одноразовая, действует до{' '}
@@ -179,7 +179,7 @@ function LinkRow({
 	}
 
 	return (
-		<li className='grid gap-2 rounded-md border border-[#D8DED2] p-3'>
+		<li className='grid grid-cols-1 gap-2 rounded-md border border-[#D8DED2] p-3'>
 			<div className='flex items-center gap-2'>
 				<Badge variant='success'>Подключён</Badge>
 				<span
@@ -308,7 +308,7 @@ export function StudentTelegramCard({ student }: { student: StudentResponse }) {
 					) : null}
 
 					{isArchived ? null : (
-						<div className='grid gap-2'>
+						<div className='grid grid-cols-1 gap-2'>
 							<span
 								id='telegram-recipient-label'
 								className='text-sm font-medium text-[#101319]'
