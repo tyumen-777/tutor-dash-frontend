@@ -22,10 +22,13 @@ import type {
 } from '@tanstack/react-query'
 
 import { apiRequest } from '../../api-client'
-import type { ErrorType } from '../../api-client'
+import type { BodyType, ErrorType } from '../../api-client'
 import type {
+	CreateStudentTelegramInviteRequest,
 	StudentTelegramInviteResponse,
-	StudentTelegramResponse
+	StudentTelegramLink,
+	StudentTelegramResponse,
+	UpdateStudentTelegramLinkRequest
 } from '../models'
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -229,16 +232,23 @@ export function useStudentTelegramControllerGetLinks<
 }
 
 /**
- * Создаёт одноразовую ссылку t.me/<бот>?start=<токен> на 7 дней. Ученик или родитель открывает её и нажимает «Старт» — чат подключается к уведомлениям. Предыдущая неиспользованная ссылка перестаёт работать.
+ * Создаёт одноразовую ссылку t.me/<бот>?start=<токен> на 7 дней. Ученик или родитель открывает её и нажимает «Старт» — чат подключается к уведомлениям. В теле запроса — что получает чат: посещение и остаток, напоминания или всё вместе. Предыдущая неиспользованная ссылка с тем же набором перестаёт работать.
  * @summary Ссылка подключения Telegram
  */
 export const studentTelegramControllerCreateInvite = (
 	id: string,
+	createStudentTelegramInviteRequest: BodyType<CreateStudentTelegramInviteRequest>,
 	options?: SecondParameter<typeof apiRequest>,
 	signal?: AbortSignal
 ) => {
 	return apiRequest<StudentTelegramInviteResponse>(
-		{ url: `/students/${id}/telegram/invite`, method: 'POST', signal },
+		{
+			url: `/students/${id}/telegram/invite`,
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			data: createStudentTelegramInviteRequest,
+			signal
+		},
 		options
 	)
 }
@@ -276,9 +286,9 @@ export const getStudentTelegramControllerCreateInviteMutationOptions = <
 		Awaited<ReturnType<typeof studentTelegramControllerCreateInvite>>,
 		StudentTelegramControllerCreateInviteMutationVariables
 	> = props => {
-		const { id } = props ?? {}
+		const { id, data } = props ?? {}
 
-		return studentTelegramControllerCreateInvite(id, requestOptions)
+		return studentTelegramControllerCreateInvite(id, data, requestOptions)
 	}
 
 	return { mutationFn, ...mutationOptions }
@@ -287,10 +297,12 @@ export const getStudentTelegramControllerCreateInviteMutationOptions = <
 export type StudentTelegramControllerCreateInviteMutationResult = NonNullable<
 	Awaited<ReturnType<typeof studentTelegramControllerCreateInvite>>
 >
-
+export type StudentTelegramControllerCreateInviteMutationBody =
+	BodyType<CreateStudentTelegramInviteRequest>
 export type StudentTelegramControllerCreateInviteMutationError = ErrorType<void>
 export type StudentTelegramControllerCreateInviteMutationVariables = {
 	id: string
+	data: BodyType<CreateStudentTelegramInviteRequest>
 }
 
 /**
@@ -318,6 +330,115 @@ export const useStudentTelegramControllerCreateInvite = <
 > => {
 	return useMutation(
 		getStudentTelegramControllerCreateInviteMutationOptions(options),
+		queryClient
+	)
+}
+/**
+ * Включает и выключает для чата сообщения о посещении и напоминания о занятиях. Хотя бы одно должно остаться; чтобы отключить всё, чат отключают.
+ * @summary Что получает чат Telegram
+ */
+export const studentTelegramControllerUpdateLink = (
+	id: string,
+	linkId: string,
+	updateStudentTelegramLinkRequest: BodyType<UpdateStudentTelegramLinkRequest>,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<StudentTelegramLink>(
+		{
+			url: `/students/${id}/telegram/${linkId}`,
+			method: 'PATCH',
+			headers: { 'Content-Type': 'application/json' },
+			data: updateStudentTelegramLinkRequest,
+			signal
+		},
+		options
+	)
+}
+
+export const getStudentTelegramControllerUpdateLinkMutationKey = () =>
+	['studentTelegramControllerUpdateLink'] as const
+
+export const getStudentTelegramControllerUpdateLinkMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof studentTelegramControllerUpdateLink>>,
+		TError,
+		StudentTelegramControllerUpdateLinkMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof studentTelegramControllerUpdateLink>>,
+	TError,
+	StudentTelegramControllerUpdateLinkMutationVariables,
+	TContext
+> => {
+	const mutationKey = getStudentTelegramControllerUpdateLinkMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof studentTelegramControllerUpdateLink>>,
+		StudentTelegramControllerUpdateLinkMutationVariables
+	> = props => {
+		const { id, linkId, data } = props ?? {}
+
+		return studentTelegramControllerUpdateLink(
+			id,
+			linkId,
+			data,
+			requestOptions
+		)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type StudentTelegramControllerUpdateLinkMutationResult = NonNullable<
+	Awaited<ReturnType<typeof studentTelegramControllerUpdateLink>>
+>
+export type StudentTelegramControllerUpdateLinkMutationBody =
+	BodyType<UpdateStudentTelegramLinkRequest>
+export type StudentTelegramControllerUpdateLinkMutationError = ErrorType<void>
+export type StudentTelegramControllerUpdateLinkMutationVariables = {
+	id: string
+	linkId: string
+	data: BodyType<UpdateStudentTelegramLinkRequest>
+}
+
+/**
+ * @summary Что получает чат Telegram
+ */
+export const useStudentTelegramControllerUpdateLink = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof studentTelegramControllerUpdateLink>>,
+			TError,
+			StudentTelegramControllerUpdateLinkMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof studentTelegramControllerUpdateLink>>,
+	TError,
+	StudentTelegramControllerUpdateLinkMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getStudentTelegramControllerUpdateLinkMutationOptions(options),
 		queryClient
 	)
 }

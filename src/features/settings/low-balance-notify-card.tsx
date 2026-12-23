@@ -21,6 +21,14 @@ import {
 	FieldLabel
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import {
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue
+} from '@/components/ui/select'
 
 import { useUpdateOrganization } from './api/use-organization-settings'
 import {
@@ -36,6 +44,74 @@ import type {
 const MAX_THRESHOLD = 20
 const DEFAULT_THRESHOLD = 1
 
+const NO_REMINDER = 'none'
+
+function formatReminder(minutes: number): string {
+	if (minutes < 60) return `За ${minutes} минут`
+
+	const hours = minutes / 60
+
+	if (hours === 24) return 'За сутки'
+	if (hours % 24 === 0) return `За ${hours / 24} суток`
+	if (hours === 1) return 'За час'
+
+	return `За ${hours} ${hours < 5 ? 'часа' : 'часов'}`
+}
+
+function ReminderSelect({
+	id,
+	label,
+	value,
+	options,
+	disabled,
+	onChange
+}: {
+	id: string
+	label: string
+	value: number | undefined
+	options: number[]
+	disabled: boolean
+	onChange: (minutes: number | null) => void
+}) {
+	const items = [
+		{ value: NO_REMINDER, label: 'Не отправлять' },
+		...options.map(minutes => ({
+			value: String(minutes),
+			label: formatReminder(minutes)
+		}))
+	]
+
+	return (
+		<Field className='w-auto'>
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+			<Select
+				items={items}
+				value={value === undefined ? NO_REMINDER : String(value)}
+				disabled={disabled}
+				onValueChange={next => {
+					if (next) {
+						onChange(next === NO_REMINDER ? null : Number(next))
+					}
+				}}
+			>
+				{/* Field растягивает детей (*:w-full) — сужаем явно */}
+				<SelectTrigger id={id} className='h-10 w-48!'>
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent alignItemWithTrigger={false}>
+					<SelectGroup>
+						{items.map(item => (
+							<SelectItem key={item.value} value={item.value}>
+								{item.label}
+							</SelectItem>
+						))}
+					</SelectGroup>
+				</SelectContent>
+			</Select>
+		</Field>
+	)
+}
+
 function parseThreshold(value: string): number | null {
 	if (!/^\d+$/.test(value)) return null
 
@@ -45,8 +121,8 @@ function parseThreshold(value: string): number | null {
 }
 
 /**
- * Telegram notifications to students: a message after each held lesson
- * and a low-balance warning. Stored on the organization.
+ * Telegram notifications to students: reminders before a lesson, a message
+ * after each held one and a low-balance warning. Stored on the organization.
  */
 export function LowBalanceNotifyCard({
 	settings,
@@ -58,6 +134,8 @@ export function LowBalanceNotifyCard({
 	const savedThreshold = settings.lowBalanceNotifyAt
 	const savedLesson = settings.notifyLessonCompleted
 	const [lessonEnabled, setLessonEnabled] = useState(savedLesson)
+	const savedReminders = settings.lessonReminderMinutes
+	const [reminders, setReminders] = useState(savedReminders)
 	const [lowEnabled, setLowEnabled] = useState(savedThreshold !== null)
 	const [value, setValue] = useState(
 		String(savedThreshold ?? DEFAULT_THRESHOLD)
@@ -68,10 +146,13 @@ export function LowBalanceNotifyCard({
 	const nextThreshold = lowEnabled ? threshold : null
 	const isInvalid = lowEnabled && threshold === null
 	const isDirty =
-		nextThreshold !== savedThreshold || lessonEnabled !== savedLesson
+		nextThreshold !== savedThreshold ||
+		lessonEnabled !== savedLesson ||
+		reminders.join() !== savedReminders.join()
 
 	function reset() {
 		setLessonEnabled(savedLesson)
+		setReminders(savedReminders)
 		setLowEnabled(savedThreshold !== null)
 		setValue(String(savedThreshold ?? DEFAULT_THRESHOLD))
 	}
@@ -87,6 +168,9 @@ export function LowBalanceNotifyCard({
 				: {}),
 			...(lessonEnabled !== savedLesson
 				? { notifyLessonCompleted: lessonEnabled }
+				: {}),
+			...(reminders.join() !== savedReminders.join()
+				? { lessonReminderMinutes: reminders }
 				: {})
 		}
 
@@ -103,6 +187,28 @@ export function LowBalanceNotifyCard({
 		)
 	}
 
+	// Второе напоминание всегда ближе к занятию, чем первое
+	const [first, second] = reminders
+	const reminderOptions = [...settings.supportedLessonReminders].sort(
+		(a, b) => b - a
+	)
+	const secondOptions = reminderOptions.filter(
+		minutes => first !== undefined && minutes < first
+	)
+
+	function handleFirstChange(minutes: number | null) {
+		if (minutes === null) {
+			setReminders([])
+			return
+		}
+
+		setReminders(
+			second !== undefined && second < minutes
+				? [minutes, second]
+				: [minutes]
+		)
+	}
+
 	return (
 		<Card>
 			<CardHeader>
@@ -112,12 +218,45 @@ export function LowBalanceNotifyCard({
 				</CardTitle>
 				<CardDescription>
 					Telegram-бот пишет ученикам и родителям, которые
-					подключились по ссылке из карточки ученика.
+					подключились по ссылке из карточки ученика. Что приходит в
+					каждый чат, выбирают там же.
 				</CardDescription>
 			</CardHeader>
 
 			<form onSubmit={handleSubmit} noValidate>
 				<CardContent className='grid gap-6'>
+					<div className='grid gap-3'>
+						<div className='flex flex-wrap gap-4'>
+							<ReminderSelect
+								id='first-lesson-reminder'
+								label='Первое напоминание о занятии'
+								value={first}
+								options={reminderOptions}
+								disabled={!canManage}
+								onChange={handleFirstChange}
+							/>
+							<ReminderSelect
+								id='second-lesson-reminder'
+								label='Второе напоминание'
+								value={second}
+								options={secondOptions}
+								disabled={!canManage || !secondOptions.length}
+								onChange={minutes =>
+									setReminders(
+										minutes === null
+											? [first]
+											: [first, minutes]
+									)
+								}
+							/>
+						</div>
+						<FieldDescription>
+							Приходит в чаты, где включены напоминания. Если
+							после напоминания занятие отменят или перенесут, бот
+							сообщит и об этом.
+						</FieldDescription>
+					</div>
+
 					<Field>
 						<label className='flex items-center gap-2 text-sm font-medium'>
 							<Checkbox

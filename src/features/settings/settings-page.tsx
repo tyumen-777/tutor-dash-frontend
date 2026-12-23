@@ -345,7 +345,7 @@ export default function SettingsPage() {
 				{settings ? (
 					<LowBalanceNotifyCard
 						// Сбрасываем черновик после сохранения
-						key={`${settings.lowBalanceNotifyAt}-${settings.notifyLessonCompleted}`}
+						key={`${settings.lowBalanceNotifyAt}-${settings.notifyLessonCompleted}-${settings.lessonReminderMinutes.join()}`}
 						settings={settings}
 						canManage={canManage}
 					/>

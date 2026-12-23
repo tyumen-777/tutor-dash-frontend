@@ -29,6 +29,13 @@ export interface UpdateOrganizationRequest {
 	/** Send the student a Telegram message after each held lesson with the lessons left. */
 	notifyLessonCompleted?: boolean
 	/**
+	 * Minutes before a planned lesson to remind about it, in the Telegram chats with reminders turned on: up to 2 of 30, 60, 120, 180, 360, 720, 1440, 2880. An empty list turns reminders off.
+	 * @maxItems 2
+	 * @items.minimum -9007199254740991
+	 * @items.maximum 9007199254740991
+	 */
+	lessonReminderMinutes?: number[]
+	/**
 	 * Lesson durations (minutes) offered when registering a lesson. Lessons already held keep their duration.
 	 * @minItems 1
 	 * @maxItems 4

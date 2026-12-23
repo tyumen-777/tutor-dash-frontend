@@ -31,6 +31,12 @@ export interface OrganizationSettingsResponse {
 	/** Send the student a Telegram message after each held lesson with the lessons left. */
 	notifyLessonCompleted: boolean
 	/**
+	 * Minutes before a planned lesson to remind students about it, earliest first; empty = off.
+	 * @items.minimum -9007199254740991
+	 * @items.maximum 9007199254740991
+	 */
+	lessonReminderMinutes: number[]
+	/**
 	 * Lesson durations (minutes) enabled in the school, ascending.
 	 * @items.minimum -9007199254740991
 	 * @items.maximum 9007199254740991
@@ -50,4 +56,10 @@ export interface OrganizationSettingsResponse {
 	 * @items.maximum 9007199254740991
 	 */
 	supportedLessonDurations: number[]
+	/**
+	 * All reminder times (minutes before) a school can choose.
+	 * @items.minimum -9007199254740991
+	 * @items.maximum 9007199254740991
+	 */
+	supportedLessonReminders: number[]
 }
