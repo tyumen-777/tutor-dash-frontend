@@ -53,6 +53,11 @@ import {
 	useSchoolTimezone
 } from '@/features/auth/api/use-organization-role'
 import { useTeachers } from '@/features/teachers/api/use-teachers'
+import { useVacations } from '@/features/vacations/api/use-vacations'
+import {
+	findVacation,
+	getVacationName
+} from '@/features/vacations/vacation-format'
 
 const ALL = 'all'
 const VIEWS: { value: CalendarView; label: string }[] = [
@@ -98,11 +103,17 @@ export default function CalendarPage() {
 	const lessons = data?.items ?? []
 	const dayOf = (lesson: LessonResponse) =>
 		toSchoolTime(lesson.startsAt, timezone).format(DAY_FORMAT)
-	const byDay = days.map(date => ({
-		date,
-		isToday: date === today,
-		lessons: lessons.filter(lesson => dayOf(lesson) === date)
-	}))
+	const vacations = useVacations().data?.items ?? []
+	const byDay = days.map(date => {
+		const vacation = findVacation(vacations, date)
+
+		return {
+			date,
+			isToday: date === today,
+			vacation: vacation ? getVacationName(vacation) : undefined,
+			lessons: lessons.filter(lesson => dayOf(lesson) === date)
+		}
+	})
 	const showTeacher = !isTeacherOnly && !filters.teacherId
 	const unmarked = data?.unmarked
 	const oldestUnmarked = unmarked?.oldestStartsAt
@@ -132,6 +143,7 @@ export default function CalendarPage() {
 				...day,
 				key: day.date,
 				title: dayjs(day.date).locale('ru').format('dd, D MMM'),
+				subtitle: day.vacation,
 				teacherId: filters.teacherId ?? undefined
 			}))
 		}
@@ -142,7 +154,9 @@ export default function CalendarPage() {
 		)
 
 		if (names.size === 0)
-			return [{ ...day, key: day.date, title: 'Занятий нет' }]
+			return [
+				{ ...day, key: day.date, title: day.vacation ?? 'Занятий нет' }
+			]
 
 		return [...names]
 			.sort((a, b) => a[1].localeCompare(b[1], 'ru'))
@@ -150,6 +164,7 @@ export default function CalendarPage() {
 				...day,
 				key: teacherId,
 				title,
+				subtitle: day.vacation,
 				teacherId,
 				lessons: day.lessons.filter(
 					lesson => lesson.teacher.id === teacherId

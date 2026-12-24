@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import dayjs from 'dayjs'
 import { CalendarClock } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -65,6 +65,12 @@ import { useOrganizationSettings } from '@/features/settings/api/use-organizatio
 import { getStudentFullName } from '@/features/students/format'
 import { StudentCombobox } from '@/features/students/student-combobox'
 import { useTeachers } from '@/features/teachers/api/use-teachers'
+import { useVacations } from '@/features/vacations/api/use-vacations'
+import {
+	findVacation,
+	formatVacationDays,
+	getVacationName
+} from '@/features/vacations/vacation-format'
 
 const PAST_TIME_MESSAGE = 'Это время уже прошло'
 
@@ -133,6 +139,15 @@ export function PlanLessonDialog({
 		initialStudent ?? null
 	)
 	const [formError, setFormError] = useState<string | null>(null)
+
+	const [date, studentId] = useWatch({
+		control: form.control,
+		name: ['date', 'studentId']
+	})
+	const vacation = findVacation(
+		useVacations(studentId || undefined).data?.items ?? [],
+		date
+	)
 
 	const settings = useOrganizationSettings().data
 	// Пока длительность не выбрали вручную — из карточки ученика
@@ -446,6 +461,19 @@ export function PlanLessonDialog({
 								)}
 							/>
 						</div>
+
+						{vacation ? (
+							<p
+								role='status'
+								className='rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100'
+							>
+								{vacation.studentId
+									? 'У ученика каникулы'
+									: `${getVacationName(vacation)} (вся школа)`}
+								: {formatVacationDays(vacation)}. Занятие всё
+								равно можно поставить.
+							</p>
+						) : null}
 
 						{timezone !== getBrowserTimezone() ? (
 							<p className='text-muted-foreground text-sm'>

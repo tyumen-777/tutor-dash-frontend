@@ -20,6 +20,10 @@ import { getStudentFullName } from '@/features/students/format'
 const HOUR_HEIGHT = 80
 const SHORT_LESSON_MIN = 30
 
+// Штриховка: день каникул видно и без подписи, а занятия на ней читаются
+const VACATION_BACKGROUND =
+	'bg-[repeating-linear-gradient(135deg,var(--muted)_0_6px,transparent_6px_12px)]'
+
 export type CalendarColumn = {
 	key: string
 	title: string
@@ -28,6 +32,8 @@ export type CalendarColumn = {
 	date: string
 	teacherId?: string
 	isToday: boolean
+	/** Name of the school vacation on this day. */
+	vacation?: string
 	lessons: LessonResponse[]
 }
 
@@ -85,7 +91,10 @@ export function CalendarGrid({
 								{column.title}
 							</p>
 							{column.subtitle ? (
-								<p className='text-muted-foreground text-xs'>
+								<p
+									title={column.subtitle}
+									className='text-muted-foreground truncate text-xs'
+								>
 									{column.subtitle}
 								</p>
 							) : null}
@@ -110,7 +119,8 @@ export function CalendarGrid({
 							key={column.key}
 							className={cn(
 								'relative min-w-0 border-l',
-								column.isToday && 'bg-muted/40'
+								column.isToday && 'bg-muted/40',
+								column.vacation && VACATION_BACKGROUND
 							)}
 						>
 							{hours.map(hour => {

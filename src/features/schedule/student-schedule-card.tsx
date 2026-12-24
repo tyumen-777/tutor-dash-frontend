@@ -22,6 +22,7 @@ import {
 	useIsTeacherOnly,
 	useSchoolTimezone
 } from '@/features/auth/api/use-organization-role'
+import { StudentVacations } from '@/features/vacations/student-vacations'
 
 type DialogState =
 	| { type: 'create' }
@@ -177,6 +178,8 @@ export function StudentScheduleCard({ student }: { student: StudentResponse }) {
 							Добавить
 						</Button>
 					) : null}
+
+					<StudentVacations student={student} canManage={canManage} />
 				</div>
 			)}
 

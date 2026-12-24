@@ -129,6 +129,31 @@
 	html {
 		@apply font-sans;
 	}
+	/* Рука на всём, что нажимается; роли — для компонентов Base UI */
+	:is(
+		button,
+		select,
+		option,
+		summary,
+		input:is(
+			[type='checkbox'],
+			[type='radio'],
+			[type='button'],
+			[type='submit'],
+			[type='reset'],
+			[type='color'],
+			[type='image']
+		),
+		[role='button'],
+		[role='checkbox'],
+		[role='option'],
+		[role^='menuitem']
+	):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+		cursor: pointer;
+	}
+	::file-selector-button {
+		cursor: pointer;
+	}
 }
 
 /* Разовая подсветка строки таблицы (новая запись) */

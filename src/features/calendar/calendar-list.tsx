@@ -22,7 +22,12 @@ export function CalendarList({
 	showTeacher,
 	onLessonClick
 }: {
-	days: { date: string; isToday: boolean; lessons: LessonResponse[] }[]
+	days: {
+		date: string
+		isToday: boolean
+		vacation?: string
+		lessons: LessonResponse[]
+	}[]
 	timezone: string
 	now: Dayjs
 	showTeacher: boolean
@@ -40,6 +45,7 @@ export function CalendarList({
 					>
 						{dayjs(day.date).locale('ru').format('dddd, D MMMM')}
 						{day.isToday ? ' · сегодня' : ''}
+						{day.vacation ? ` · ${day.vacation}` : ''}
 					</h2>
 					{day.lessons.length ? (
 						<ul className='flex flex-col gap-2'>

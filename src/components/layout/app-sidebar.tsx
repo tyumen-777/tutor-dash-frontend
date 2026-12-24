@@ -95,6 +95,7 @@ const navigation: (NavigationLink | NavigationGroup)[] = [
 			{ title: 'Школа', href: '/settings/school' },
 			{ title: 'Компания', href: '/settings/company' },
 			{ title: 'Персонал', href: '/settings/staff', managersOnly: true },
+			{ title: 'Каникулы', href: '/settings/vacations' },
 			{ title: 'Закрытие месяцев', href: '/settings/periods' }
 		]
 	}
