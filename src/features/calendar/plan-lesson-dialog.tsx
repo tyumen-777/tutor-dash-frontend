@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import dayjs from 'dayjs'
 import { CalendarClock } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -133,6 +133,11 @@ export function PlanLessonDialog({
 	const [student, setStudent] = useState<StudentResponse | null>(
 		initialStudent ?? null
 	)
+	// Преподаватель, подставленный по ученику; пусто, если его выбрали вручную
+	// или он пришёл из слота календаря
+	const autofilledTeacherId = useRef(
+		lesson || slot?.teacherId ? '' : getOnlyTeacherId(initialStudent)
+	)
 	const [formError, setFormError] = useState<string | null>(null)
 
 	const [date, studentId] = useWatch({
@@ -183,9 +188,13 @@ export function PlanLessonDialog({
 			shouldValidate: form.formState.isSubmitted
 		})
 
+		// Подставленный преподаватель относится к прежнему ученику: заменяем
+		// или очищаем его. Выбранного вручную не трогаем
 		const teacherId = getOnlyTeacherId(next)
+		const current = form.getValues('teacherId')
 
-		if (teacherId && !form.getValues('teacherId')) {
+		if (!current || current === autofilledTeacherId.current) {
+			autofilledTeacherId.current = teacherId
 			form.setValue('teacherId', teacherId, {
 				shouldValidate: form.formState.isSubmitted
 			})
@@ -318,9 +327,10 @@ export function PlanLessonDialog({
 									<Select
 										items={teacherOptions}
 										value={field.value || null}
-										onValueChange={value =>
+										onValueChange={value => {
+											autofilledTeacherId.current = ''
 											field.onChange(value ?? '')
-										}
+										}}
 									>
 										<SelectTrigger
 											id={field.name}

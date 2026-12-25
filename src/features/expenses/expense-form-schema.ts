@@ -1,6 +1,8 @@
 import dayjs from 'dayjs'
 import { z } from 'zod'
 
+import { schoolNow } from '@/lib/school-time'
+
 import type {
 	CreateExpenseRequest,
 	ExpenseResponse,
@@ -32,11 +34,7 @@ export const expenseFormSchema = z.object({
 	spentOn: z
 		.string()
 		.min(1, 'Укажите дату')
-		.refine(value => dayjs(value).isValid(), 'Введите корректную дату')
-		.refine(
-			value => !dayjs(value).isAfter(dayjs(), 'day'),
-			'Дата не может быть в будущем'
-		),
+		.refine(value => dayjs(value).isValid(), 'Введите корректную дату'),
 	amount: z
 		.number({ error: 'Введите сумму' })
 		.positive('Сумма должна быть больше нуля')
@@ -65,11 +63,23 @@ export const expenseFormSchema = z.object({
 	comment: z.string().trim().max(500, 'Не более 500 символов')
 })
 
+/** Будущее отсчитывается от сегодняшнего дня школы, а не браузера. */
+export function createExpenseFormSchema(timezone: string) {
+	return expenseFormSchema.extend({
+		spentOn: expenseFormSchema.shape.spentOn.refine(
+			value => value <= schoolNow(timezone).format('YYYY-MM-DD'),
+			'Дата не может быть в будущем'
+		)
+	})
+}
+
 export type ExpenseFormValues = z.infer<typeof expenseFormSchema>
 
-export function getCreateDefaultValues(): Partial<ExpenseFormValues> {
+export function getCreateDefaultValues(
+	timezone: string
+): Partial<ExpenseFormValues> {
 	return {
-		spentOn: dayjs().format('YYYY-MM-DD'),
+		spentOn: schoolNow(timezone).format('YYYY-MM-DD'),
 		amount: undefined,
 		category: undefined,
 		recipient: '',

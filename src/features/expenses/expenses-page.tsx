@@ -24,7 +24,10 @@ import {
 import { ExpenseFormDialog } from './expense-form-dialog'
 import { ExpensesFilters } from './expenses-filters'
 import type { ExpenseResponse } from '@/api/generated/models'
-import { useCanManageExpenses } from '@/features/auth/api/use-organization-role'
+import {
+	useCanManageExpenses,
+	useSchoolTimezone
+} from '@/features/auth/api/use-organization-role'
 
 type DialogState =
 	| { type: 'create' }
@@ -37,9 +40,10 @@ export default function ExpensesPage() {
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
 	const query = searchParams.toString()
+	const timezone = useSchoolTimezone()
 	const filters = useMemo(
-		() => parseExpenseFilters(new URLSearchParams(query)),
-		[query]
+		() => parseExpenseFilters(new URLSearchParams(query), timezone),
+		[query, timezone]
 	)
 	const canManage = useCanManageExpenses()
 	const { data, isPending, isError } = useExpenses(
@@ -58,7 +62,7 @@ export default function ExpensesPage() {
 	)
 
 	function updateFilters(next: ExpenseFilters) {
-		const nextQuery = serializeExpenseFilters(next)
+		const nextQuery = serializeExpenseFilters(next, timezone)
 		router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
 			scroll: false
 		})
@@ -101,7 +105,7 @@ export default function ExpensesPage() {
 				filters={filters}
 				onChange={updateFilters}
 				onReset={() => router.replace(pathname, { scroll: false })}
-				canReset={hasActiveFilters(filters)}
+				canReset={hasActiveFilters(filters, timezone)}
 			/>
 
 			<section

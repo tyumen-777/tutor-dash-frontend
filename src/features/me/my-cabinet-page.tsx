@@ -6,7 +6,11 @@ import { Plus, UserRoundX, WalletCards } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
-import { SectionCard, Stat } from '@/components/profile/profile-cards'
+import {
+	LoadError,
+	SectionCard,
+	Stat
+} from '@/components/profile/profile-cards'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -103,10 +107,14 @@ function Header({
 
 function Payouts({
 	earnings,
-	monthLabel
+	monthLabel,
+	isError,
+	onRetry
 }: {
 	earnings: MyEarningsResponse | undefined
 	monthLabel: string
+	isError: boolean
+	onRetry: () => void
 }) {
 	const payouts = earnings?.payouts ?? []
 
@@ -116,7 +124,12 @@ function Payouts({
 			description={`Выплаты школы за ${monthLabel}.`}
 			icon={WalletCards}
 		>
-			{!earnings ? (
+			{isError ? (
+				<LoadError
+					message='Не удалось загрузить выплаты.'
+					onRetry={onRetry}
+				/>
+			) : !earnings ? (
 				<Skeleton className='h-16 w-full rounded-md' />
 			) : payouts.length ? (
 				<ul className='grid gap-2'>
@@ -238,11 +251,23 @@ function CabinetBody({ teacher }: { teacher: TeacherResponse }) {
 							setMonth(dayjs(next).startOf('month').toDate())
 						}
 						isLoading={lessons.isPending}
+						isError={lessons.isLoadingError}
+						onRetry={() => void lessons.refetch()}
 					/>
-					<Students students={students.data?.items ?? []} />
+					<Students
+						students={students.data?.items ?? []}
+						isLoading={students.isPending}
+						isError={students.isLoadingError}
+						onRetry={() => void students.refetch()}
+					/>
 				</div>
 				<div className='grid min-w-0 content-start gap-4'>
-					<Payouts earnings={earnings.data} monthLabel={monthLabel} />
+					<Payouts
+						earnings={earnings.data}
+						monthLabel={monthLabel}
+						isError={earnings.isLoadingError}
+						onRetry={() => void earnings.refetch()}
+					/>
 					<Contacts teacher={teacher} />
 				</div>
 			</div>

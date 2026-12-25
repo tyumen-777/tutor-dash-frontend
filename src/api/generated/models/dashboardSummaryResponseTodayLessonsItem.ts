@@ -8,6 +8,7 @@
 import type { DashboardSummaryResponseTodayLessonsItemStatus } from './dashboardSummaryResponseTodayLessonsItemStatus'
 import type { DashboardSummaryResponseTodayLessonsItemStudent } from './dashboardSummaryResponseTodayLessonsItemStudent'
 import type { DashboardSummaryResponseTodayLessonsItemTeacher } from './dashboardSummaryResponseTodayLessonsItemTeacher'
+import type { LessonAttendance } from './lessonAttendance'
 
 export type DashboardSummaryResponseTodayLessonsItem = {
 	/**
@@ -28,6 +29,8 @@ export type DashboardSummaryResponseTodayLessonsItem = {
 	durationMin: number
 	/** Lesson status. */
 	status: DashboardSummaryResponseTodayLessonsItemStatus
+	/** Whether the student attended or missed the lesson; null while the lesson is planned. */
+	attendance: LessonAttendance | null
 	/**
 	 * Lesson topic.
 	 * @nullable

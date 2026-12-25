@@ -77,9 +77,10 @@ function isValidDate(value: string | null): value is string {
 }
 
 export function parseHistoryFilters(
-	params: Pick<URLSearchParams, 'get'>
+	params: Pick<URLSearchParams, 'get'>,
+	timezone: string
 ): HistoryFilters {
-	const defaultPeriod = getDefaultPeriod()
+	const defaultPeriod = getDefaultPeriod(timezone)
 	let from = params.get('from')
 	let to = params.get('to')
 
@@ -103,9 +104,12 @@ export function parseHistoryFilters(
 	return { from, to, action, entity }
 }
 
-export function serializeHistoryFilters(filters: HistoryFilters) {
+export function serializeHistoryFilters(
+	filters: HistoryFilters,
+	timezone: string
+) {
 	const params = new URLSearchParams()
-	const defaultPeriod = getDefaultPeriod()
+	const defaultPeriod = getDefaultPeriod(timezone)
 
 	if (
 		filters.from !== defaultPeriod.from ||

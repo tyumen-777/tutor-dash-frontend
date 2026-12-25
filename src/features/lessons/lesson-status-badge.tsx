@@ -6,7 +6,8 @@ import type { LessonResponse } from '@/api/generated/models'
 export function LessonStatusBadge({
 	lesson
 }: {
-	lesson: Pick<LessonResponse, 'status' | 'attendance' | 'missedPayShare'>
+	lesson: Pick<LessonResponse, 'status' | 'attendance'> &
+		Partial<Pick<LessonResponse, 'missedPayShare'>>
 }) {
 	const badge = getLessonStatusBadge(lesson)
 

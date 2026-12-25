@@ -31,7 +31,10 @@ import { PaymentFormDialog } from './payment-form-dialog'
 import { paymentMethodOptions, paymentStatusOptions } from './payment-options'
 import { type RefundDialogState, RefundDialogs } from './payment-refunds'
 import type { PaymentResponse } from '@/api/generated/models'
-import { useCanManageFinance } from '@/features/auth/api/use-organization-role'
+import {
+	useCanManageFinance,
+	useSchoolTimezone
+} from '@/features/auth/api/use-organization-role'
 import { formatPeriod } from '@/features/expenses/expense-filters'
 import { PeriodFilter } from '@/features/expenses/expenses-filters'
 
@@ -88,9 +91,10 @@ export default function IncomePage() {
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
 	const query = searchParams.toString()
+	const timezone = useSchoolTimezone()
 	const filters = useMemo(
-		() => parseIncomeFilters(new URLSearchParams(query)),
-		[query]
+		() => parseIncomeFilters(new URLSearchParams(query), timezone),
+		[query, timezone]
 	)
 	const canManage = useCanManageFinance()
 	const { data, isPending, isError } = usePayments(
@@ -110,7 +114,7 @@ export default function IncomePage() {
 	)
 
 	function updateFilters(next: IncomeFilters) {
-		const nextQuery = serializeIncomeFilters(next)
+		const nextQuery = serializeIncomeFilters(next, timezone)
 		router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
 			scroll: false
 		})

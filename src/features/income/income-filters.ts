@@ -19,9 +19,10 @@ export type IncomeFilters = {
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export function parseIncomeFilters(
-	params: Pick<URLSearchParams, 'get'>
+	params: Pick<URLSearchParams, 'get'>,
+	timezone: string
 ): IncomeFilters {
-	const defaultPeriod = getDefaultPeriod()
+	const defaultPeriod = getDefaultPeriod(timezone)
 	let from = params.get('from')
 	let to = params.get('to')
 
@@ -44,9 +45,12 @@ export function parseIncomeFilters(
 	return { from, to, method, status }
 }
 
-export function serializeIncomeFilters(filters: IncomeFilters) {
+export function serializeIncomeFilters(
+	filters: IncomeFilters,
+	timezone: string
+) {
 	const params = new URLSearchParams()
-	const defaultPeriod = getDefaultPeriod()
+	const defaultPeriod = getDefaultPeriod(timezone)
 
 	if (
 		filters.from !== defaultPeriod.from ||

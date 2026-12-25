@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { GraduationCap, Pencil } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -336,12 +336,21 @@ export function LessonFormDialog({
 		durationMin != null &&
 		packageDuration !== durationMin
 
-	// Подставляем преподавателя ученика, пока его не выбрали вручную
-	useEffect(() => {
-		if (isEdit || ownTeacher || !studentTeacherId) return
-		if (form.getFieldState('teacherId').isDirty) return
+	// Подставляем преподавателя ученика, пока его не выбрали вручную. Если
+	// у нового ученика подставить некого, прежнего очищаем. isDirty не подходит:
+	// после смены ученика форма считает изменённым и подставленное значение
+	const autofilledTeacherId = useRef('')
 
-		form.setValue('teacherId', studentTeacherId, {
+	useEffect(() => {
+		if (isEdit || ownTeacher) return
+
+		const next = studentTeacherId ?? ''
+		const current = form.getValues('teacherId')
+		if (current === next) return
+		if (current && current !== autofilledTeacherId.current) return
+
+		autofilledTeacherId.current = next
+		form.setValue('teacherId', next, {
 			shouldValidate: form.formState.isSubmitted
 		})
 	}, [isEdit, ownTeacher, studentTeacherId, form])
@@ -710,9 +719,10 @@ export function LessonFormDialog({
 												topicOnly || Boolean(ownTeacher)
 											}
 											value={field.value || null}
-											onValueChange={value =>
+											onValueChange={value => {
+												autofilledTeacherId.current = ''
 												field.onChange(value ?? '')
-											}
+											}}
 										>
 											<SelectTrigger
 												id={field.name}

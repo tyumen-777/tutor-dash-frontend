@@ -41,9 +41,9 @@ import { usePayments } from './api/use-payments'
 import { NumberInput } from './number-input'
 import {
 	type PaymentFormValues,
+	createPaymentFormSchema,
 	getCreateDefaultValues,
 	getEditDefaultValues,
-	paymentFormSchema,
 	toCreatePaymentRequest,
 	toUpdatePaymentRequest
 } from './payment-form-schema'
@@ -83,6 +83,18 @@ import { formatDate } from '@/features/teachers/format'
 // Значение Select для «длительность не указана»
 const NO_DURATION = 'none'
 
+// Поля, которые заполняются условиями последней оплаты ученика
+const AUTOFILLED_FIELDS = [
+	'amount',
+	'lessonsCount',
+	'method',
+	'lessonDuration'
+] as const
+
+type AutofilledValues = Partial<
+	Pick<PaymentFormValues, (typeof AUTOFILLED_FIELDS)[number]>
+>
+
 export function PaymentFormDialog({
 	open,
 	onOpenChange,
@@ -107,11 +119,12 @@ export function PaymentFormDialog({
 		() =>
 			payment
 				? getEditDefaultValues(payment)
-				: getCreateDefaultValues(fixedStudentId),
-		[payment, fixedStudentId]
+				: getCreateDefaultValues(timezone, fixedStudentId),
+		[payment, fixedStudentId, timezone]
 	)
+	const schema = useMemo(() => createPaymentFormSchema(timezone), [timezone])
 	const form = useForm<PaymentFormValues>({
-		resolver: zodResolver(paymentFormSchema),
+		resolver: zodResolver(schema),
 		defaultValues,
 		reValidateMode: 'onChange'
 	})
@@ -176,10 +189,12 @@ export function PaymentFormDialog({
 		? undefined
 		: lastPaymentQuery.data?.items[0]
 	const autofilledFor = useRef<string | null>(null)
+	const autofilledValues = useRef<AutofilledValues>({})
 
 	useEffect(() => {
 		if (!open) {
 			autofilledFor.current = null
+			autofilledValues.current = {}
 			return
 		}
 		if (!lastPayment || lastPayment.student.id !== studentId) return
@@ -187,22 +202,47 @@ export function PaymentFormDialog({
 
 		autofilledFor.current = studentId
 
+		const values: AutofilledValues = {}
 		if (!form.getFieldState('amount').isDirty) {
-			form.setValue('amount', Number(lastPayment.amount))
+			values.amount = Number(lastPayment.amount)
 		}
 		if (
 			!form.getFieldState('lessonsCount').isDirty &&
 			lastPayment.lessonsCount
 		) {
-			form.setValue('lessonsCount', lastPayment.lessonsCount)
+			values.lessonsCount = lastPayment.lessonsCount
 		}
 		if (!form.getFieldState('method').isDirty) {
-			form.setValue('method', lastPayment.method)
+			values.method = lastPayment.method
 		}
 		if (!form.getFieldState('lessonDuration').isDirty) {
-			form.setValue('lessonDuration', lastPayment.lessonDuration)
+			values.lessonDuration = lastPayment.lessonDuration
+		}
+
+		autofilledValues.current = values
+		for (const name of AUTOFILLED_FIELDS) {
+			const value = values[name]
+			if (value !== undefined) form.setValue(name, value)
 		}
 	}, [open, lastPayment, studentId, form])
+
+	// Подставленные условия относятся к прежнему ученику: у нового оплат может
+	// не быть, и тогда заменить их нечем. Введённое вручную не трогаем.
+	// Сверяем значения, а не isDirty: после правки любого поля форма считает
+	// изменёнными и подставленные
+	function handleStudentChange(student: StudentResponse | null) {
+		setPickedStudent(student)
+		if ((student?.id ?? '') === studentId) return
+
+		const values = autofilledValues.current
+		for (const name of AUTOFILLED_FIELDS) {
+			if (name in values && form.getValues(name) === values[name]) {
+				form.resetField(name)
+			}
+		}
+		autofilledFor.current = null
+		autofilledValues.current = {}
+	}
 
 	function handleOpenChange(nextOpen: boolean) {
 		onOpenChange(nextOpen)
@@ -350,7 +390,7 @@ export function PaymentFormDialog({
 														: null
 												}
 												onValueChange={student => {
-													setPickedStudent(student)
+													handleStudentChange(student)
 													field.onChange(
 														student?.id ?? ''
 													)

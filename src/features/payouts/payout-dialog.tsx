@@ -27,6 +27,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 
 import { formatMoney } from '@/lib/format-money'
+import { schoolNow } from '@/lib/school-time'
 
 import { useCreatePayout, usePayoutReport } from './api/use-payouts'
 import {
@@ -41,6 +42,7 @@ import type {
 	CreatePayoutRequestMethod,
 	PayoutReportResponseTeachersItem
 } from '@/api/generated/models'
+import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 import { formatPeriod } from '@/features/expenses/expense-filters'
 import { paymentMethodOptions } from '@/features/income/payment-options'
 import { pluralize } from '@/features/main/format'
@@ -73,8 +75,9 @@ export function PayoutDialog({
 	open: boolean
 	onOpenChange: (open: boolean) => void
 }) {
-	const today = dayjs().format('YYYY-MM-DD')
-	const yesterday = dayjs().subtract(1, 'day').format('YYYY-MM-DD')
+	const timezone = useSchoolTimezone()
+	const today = schoolNow(timezone).format('YYYY-MM-DD')
+	const yesterday = dayjs(today).subtract(1, 'day').format('YYYY-MM-DD')
 	const [period, setPeriod] = useState(() => ({
 		...initialPeriod,
 		// «Этот месяц» на странице заканчивается последним числом месяца

@@ -30,7 +30,8 @@ export const LESSON_STATUS_BADGE_VARIANTS: Record<
  * «Пропуск» — it is deducted and paid like a held one, at a share of the rate.
  */
 export function getLessonStatusBadge(
-	lesson: Pick<LessonResponse, 'status' | 'attendance' | 'missedPayShare'>
+	lesson: Pick<LessonResponse, 'status' | 'attendance'> &
+		Partial<Pick<LessonResponse, 'missedPayShare'>>
 ): {
 	label: string
 	variant: (typeof LESSON_STATUS_BADGE_VARIANTS)[LessonResponseStatus]

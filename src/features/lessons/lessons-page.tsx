@@ -98,9 +98,10 @@ export default function LessonsPage() {
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
 	const query = searchParams.toString()
+	const timezone = useSchoolTimezone()
 	const filters = useMemo(
-		() => parseLessonFilters(new URLSearchParams(query)),
-		[query]
+		() => parseLessonFilters(new URLSearchParams(query), timezone),
+		[query, timezone]
 	)
 	const canManage = useCanManageLessons()
 	const canDelete = useCanDeleteLessons()
@@ -108,7 +109,6 @@ export default function LessonsPage() {
 	const isTeacherOnly = useIsTeacherOnly()
 	const myTeacher = useMyTeacher(isTeacherOnly).data
 	const canAdd = canManage || Boolean(myTeacher)
-	const timezone = useSchoolTimezone()
 	const { data, isPending, isError } = useLessons(toListLessonsQuery(filters))
 	const teachers = useTeachers('all', !isTeacherOnly)
 	const teacherOptions = useMemo(
@@ -137,7 +137,7 @@ export default function LessonsPage() {
 	)
 
 	function updateFilters(next: LessonFilters) {
-		const nextQuery = serializeLessonFilters(next)
+		const nextQuery = serializeLessonFilters(next, timezone)
 		router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
 			scroll: false
 		})
@@ -158,7 +158,7 @@ export default function LessonsPage() {
 	const summary = data?.summary
 	const currency = data?.items[0]?.currency
 	const hasFilters =
-		serializeLessonFilters({ ...filters, deleted: false }) !== ''
+		serializeLessonFilters({ ...filters, deleted: false }, timezone) !== ''
 
 	const emptyMessage = isPending
 		? 'Загрузка занятий…'
@@ -245,7 +245,10 @@ export default function LessonsPage() {
 						variant='ghost'
 						onClick={() =>
 							updateFilters({
-								...parseLessonFilters(new URLSearchParams()),
+								...parseLessonFilters(
+									new URLSearchParams(),
+									timezone
+								),
 								deleted: filters.deleted
 							})
 						}

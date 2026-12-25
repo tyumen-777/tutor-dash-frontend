@@ -1,7 +1,6 @@
 import { Clock3 } from 'lucide-react'
 import Link from 'next/link'
 
-import { Badge } from '@/components/ui/badge'
 import {
 	Card,
 	CardContent,
@@ -14,10 +13,7 @@ import { toSchoolTime } from '@/lib/school-time'
 
 import type { DashboardSummaryResponseTodayLessonsItem } from '@/api/generated/models'
 import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
-import {
-	LESSON_STATUS_BADGE_VARIANTS,
-	LESSON_STATUS_LABELS
-} from '@/features/lessons/lesson-options'
+import { LessonStatusBadge } from '@/features/lessons/lesson-status-badge'
 import { getStudentFullName } from '@/features/students/format'
 
 export function DayScheduleCard({
@@ -75,15 +71,7 @@ export function DayScheduleCard({
 									</p>
 								</div>
 								<div className='col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:justify-end'>
-									<Badge
-										variant={
-											LESSON_STATUS_BADGE_VARIANTS[
-												lesson.status
-											]
-										}
-									>
-										{LESSON_STATUS_LABELS[lesson.status]}
-									</Badge>
+									<LessonStatusBadge lesson={lesson} />
 									<span className='font-mono text-sm text-[#66715F]'>
 										{lesson.durationMin} мин
 									</span>

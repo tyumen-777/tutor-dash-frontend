@@ -1,7 +1,6 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import dayjs from 'dayjs'
 import { ReceiptText } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
@@ -37,10 +36,12 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 
+import { schoolNow } from '@/lib/school-time'
+
 import { useCreateExpense, useUpdateExpense } from './api/use-expense-mutations'
 import {
 	type ExpenseFormValues,
-	expenseFormSchema,
+	createExpenseFormSchema,
 	getCreateDefaultValues,
 	getEditDefaultValues,
 	toCreateExpenseRequest,
@@ -56,6 +57,7 @@ import {
 	parseApiError
 } from '@/api/errors'
 import type { ExpenseResponse } from '@/api/generated/models'
+import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 import { paymentMethodOptions } from '@/features/income/payment-options'
 import { pluralize } from '@/features/main/format'
 
@@ -118,15 +120,19 @@ export function ExpenseFormDialog({
 	expense?: ExpenseResponse
 }) {
 	const isEdit = !!expense
+	const timezone = useSchoolTimezone()
 	// Сумма выплаты преподавателю равна начислениям за её занятия
 	const isPayout = (expense?.payoutLessonsCount ?? 0) > 0
 	const defaultValues = useMemo(
 		() =>
-			expense ? getEditDefaultValues(expense) : getCreateDefaultValues(),
-		[expense]
+			expense
+				? getEditDefaultValues(expense)
+				: getCreateDefaultValues(timezone),
+		[expense, timezone]
 	)
+	const schema = useMemo(() => createExpenseFormSchema(timezone), [timezone])
 	const form = useForm<ExpenseFormValues>({
-		resolver: zodResolver(expenseFormSchema),
+		resolver: zodResolver(schema),
 		defaultValues,
 		reValidateMode: 'onChange'
 	})
@@ -256,9 +262,9 @@ export function ExpenseFormDialog({
 													{...field}
 													id={field.name}
 													type='date'
-													max={dayjs().format(
-														'YYYY-MM-DD'
-													)}
+													max={schoolNow(
+														timezone
+													).format('YYYY-MM-DD')}
 													aria-invalid={
 														fieldState.invalid
 													}

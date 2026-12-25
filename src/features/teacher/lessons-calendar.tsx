@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { ru } from 'react-day-picker/locale'
 
+import { LoadError } from '@/components/profile/profile-cards'
 import { Calendar } from '@/components/ui/calendar'
 
 import { formatMoney } from '@/lib/format-money'
@@ -28,13 +29,17 @@ export function LessonsCalendar({
 	timezone,
 	month,
 	onMonthChange,
-	isLoading
+	isLoading,
+	isError,
+	onRetry
 }: {
 	lessons: LessonResponse[]
 	timezone: string
 	month: Date
 	onMonthChange: (month: Date) => void
-	isLoading?: boolean
+	isLoading: boolean
+	isError: boolean
+	onRetry: () => void
 }) {
 	const [selected, setSelected] = useState<Date | undefined>(() =>
 		schoolToday(timezone)
@@ -81,7 +86,12 @@ export function LessonsCalendar({
 						: 'Выберите день'}
 				</p>
 				<div className='mt-3 grid gap-3'>
-					{dayLessons.length ? (
+					{isError ? (
+						<LoadError
+							message='Не удалось загрузить занятия.'
+							onRetry={onRetry}
+						/>
+					) : dayLessons.length ? (
 						dayLessons.map(lesson => {
 							const startsAt = toSchoolTime(
 								lesson.startsAt,

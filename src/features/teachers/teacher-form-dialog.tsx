@@ -1,7 +1,6 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import dayjs from 'dayjs'
 import { ArchiveRestore, BriefcaseBusiness, Pencil, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -29,6 +28,8 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
+import { schoolNow } from '@/lib/school-time'
+
 import { useCreateTeacher } from './api/use-create-teacher'
 import { useUpdateTeacher } from './api/use-teacher-mutations'
 import { formatHourlyRate } from './format'
@@ -48,12 +49,13 @@ import {
 	parseApiError
 } from '@/api/errors'
 import type { TeacherResponse } from '@/api/generated/models'
+import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 
-function getDefaultValues(): Partial<TeacherFormValues> {
+function getDefaultValues(timezone: string): Partial<TeacherFormValues> {
 	return {
 		fullName: '',
 		hourlyRate: undefined,
-		startedOn: dayjs().format('YYYY-MM-DD'),
+		startedOn: schoolNow(timezone).format('YYYY-MM-DD'),
 		phone: '',
 		email: '',
 		telegram: ''
@@ -109,11 +111,13 @@ export function TeacherFormDialog({
 	onRateRequest
 }: TeacherFormDialogProps) {
 	const isEdit = !!teacher
+	const timezone = useSchoolTimezone()
 	const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
 	const open = controlledOpen ?? uncontrolledOpen
 	const initialValues = useMemo(
-		() => (teacher ? toTeacherFormValues(teacher) : getDefaultValues()),
-		[teacher]
+		() =>
+			teacher ? toTeacherFormValues(teacher) : getDefaultValues(timezone),
+		[teacher, timezone]
 	)
 	const form = useForm<TeacherFormValues>({
 		resolver: zodResolver(teacherFormSchema),

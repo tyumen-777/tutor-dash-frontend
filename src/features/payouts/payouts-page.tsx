@@ -13,20 +13,23 @@ import { usePayoutReport } from './api/use-payouts'
 import { getColumns } from './columns'
 import { PayoutDialog } from './payout-dialog'
 import type { PayoutReportResponseTeachersItem } from '@/api/generated/models'
-import { useCanManageExpenses } from '@/features/auth/api/use-organization-role'
+import {
+	useCanManageExpenses,
+	useSchoolTimezone
+} from '@/features/auth/api/use-organization-role'
 import {
 	formatPeriod,
 	getDefaultPeriod
 } from '@/features/expenses/expense-filters'
 import { PeriodFilter } from '@/features/expenses/expenses-filters'
 
-function parsePeriod(params: Pick<URLSearchParams, 'get'>) {
+function parsePeriod(params: Pick<URLSearchParams, 'get'>, timezone: string) {
 	const from = params.get('from')
 	const to = params.get('to')
 	const isValid = (value: string | null): value is string =>
 		!!value && dayjs(value, 'YYYY-MM-DD').isValid()
 
-	if (!isValid(from) || !isValid(to)) return getDefaultPeriod()
+	if (!isValid(from) || !isValid(to)) return getDefaultPeriod(timezone)
 
 	return from > to ? { from: to, to: from } : { from, to }
 }
@@ -36,9 +39,10 @@ export default function PayoutsPage() {
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
 	const query = searchParams.toString()
+	const timezone = useSchoolTimezone()
 	const period = useMemo(
-		() => parsePeriod(new URLSearchParams(query)),
-		[query]
+		() => parsePeriod(new URLSearchParams(query), timezone),
+		[query, timezone]
 	)
 	const canManage = useCanManageExpenses()
 	const { data, isPending, isError } = usePayoutReport(period)
@@ -52,7 +56,7 @@ export default function PayoutsPage() {
 	)
 
 	function updatePeriod(next: { from: string; to: string }) {
-		const defaultPeriod = getDefaultPeriod()
+		const defaultPeriod = getDefaultPeriod(timezone)
 		const isDefault =
 			next.from === defaultPeriod.from && next.to === defaultPeriod.to
 

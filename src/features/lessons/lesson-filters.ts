@@ -17,9 +17,10 @@ export type LessonFilters = {
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export function parseLessonFilters(
-	params: Pick<URLSearchParams, 'get'>
+	params: Pick<URLSearchParams, 'get'>,
+	timezone: string
 ): LessonFilters {
-	const defaultPeriod = getDefaultPeriod()
+	const defaultPeriod = getDefaultPeriod(timezone)
 	let from = params.get('from')
 	let to = params.get('to')
 
@@ -46,9 +47,12 @@ export function parseLessonFilters(
 	}
 }
 
-export function serializeLessonFilters(filters: LessonFilters) {
+export function serializeLessonFilters(
+	filters: LessonFilters,
+	timezone: string
+) {
 	const params = new URLSearchParams()
-	const defaultPeriod = getDefaultPeriod()
+	const defaultPeriod = getDefaultPeriod(timezone)
 
 	if (
 		filters.from !== defaultPeriod.from ||

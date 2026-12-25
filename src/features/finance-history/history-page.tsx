@@ -50,11 +50,11 @@ export default function FinanceHistoryPage() {
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
 	const query = searchParams.toString()
-	const filters = useMemo(
-		() => parseHistoryFilters(new URLSearchParams(query)),
-		[query]
-	)
 	const timezone = useSchoolTimezone()
+	const filters = useMemo(
+		() => parseHistoryFilters(new URLSearchParams(query), timezone),
+		[query, timezone]
+	)
 	// Выплаты преподавателям видны тем же ролям, что и расходы
 	const canSeePayouts = useCanManageExpenses()
 	const { data, isPending, isError } = useFinanceLogs(
@@ -63,13 +63,13 @@ export default function FinanceHistoryPage() {
 	const columns = useMemo(() => getColumns(timezone), [timezone])
 
 	function updateFilters(next: HistoryFilters) {
-		const nextQuery = serializeHistoryFilters(next)
+		const nextQuery = serializeHistoryFilters(next, timezone)
 		router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
 			scroll: false
 		})
 	}
 
-	const canReset = serializeHistoryFilters(filters) !== ''
+	const canReset = serializeHistoryFilters(filters, timezone) !== ''
 	const emptyMessage = isPending
 		? 'Загрузка истории…'
 		: isError

@@ -19,6 +19,7 @@ import { useMemo, useState } from 'react'
 
 import {
 	ContactRow,
+	LoadError,
 	SectionCard,
 	Stat
 } from '@/components/profile/profile-cards'
@@ -253,13 +254,17 @@ export function Schedule({
 	timezone,
 	month,
 	onMonthChange,
-	isLoading
+	isLoading,
+	isError,
+	onRetry
 }: {
 	lessons: LessonListResponse | undefined
 	timezone: string
 	month: Date
 	onMonthChange: (month: Date) => void
 	isLoading: boolean
+	isError: boolean
+	onRetry: () => void
 }) {
 	return (
 		<SectionCard
@@ -273,19 +278,38 @@ export function Schedule({
 				month={month}
 				onMonthChange={onMonthChange}
 				isLoading={isLoading}
+				isError={isError}
+				onRetry={onRetry}
 			/>
 		</SectionCard>
 	)
 }
 
-export function Students({ students }: { students: StudentResponse[] }) {
+export function Students({
+	students,
+	isLoading,
+	isError,
+	onRetry
+}: {
+	students: StudentResponse[]
+	isLoading: boolean
+	isError: boolean
+	onRetry: () => void
+}) {
 	return (
 		<SectionCard
 			title='Ученики'
 			description='Ученики, закрепленные за преподавателем.'
 			icon={GraduationCap}
 		>
-			{students.length ? (
+			{isLoading ? (
+				<Skeleton className='h-16 w-full rounded-md' />
+			) : isError ? (
+				<LoadError
+					message='Не удалось загрузить учеников.'
+					onRetry={onRetry}
+				/>
+			) : students.length ? (
 				<>
 					<div className='grid gap-3 md:hidden'>
 						{students.map(student => (
@@ -485,8 +509,15 @@ function TeacherProfileContent({ teacherId }: TeacherProfilePageProps) {
 							setMonth(dayjs(next).startOf('month').toDate())
 						}
 						isLoading={lessons.isPending}
+						isError={lessons.isLoadingError}
+						onRetry={() => void lessons.refetch()}
 					/>
-					<Students students={students.data?.items ?? []} />
+					<Students
+						students={students.data?.items ?? []}
+						isLoading={students.isPending}
+						isError={students.isLoadingError}
+						onRetry={() => void students.refetch()}
+					/>
 				</div>
 				<div className='grid min-w-0 content-start gap-4'>
 					<Contacts teacher={teacher} />

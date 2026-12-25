@@ -72,11 +72,10 @@ import { canRefund } from '@/features/income/refund-form-schema'
 import { useLessons } from '@/features/lessons/api/use-lessons'
 import {
 	FALLBACK_DEFAULT_LESSON_DURATION,
-	LESSON_STATUS_BADGE_VARIANTS,
-	LESSON_STATUS_LABELS,
 	formatDuration,
 	getStudentLessonDuration
 } from '@/features/lessons/lesson-options'
+import { LessonStatusBadge } from '@/features/lessons/lesson-status-badge'
 import { StudentScheduleCard } from '@/features/schedule/student-schedule-card'
 import { useOrganizationSettings } from '@/features/settings/api/use-organization-settings'
 import { ArchiveStudentDialog } from '@/features/students/archive-student-dialog'
@@ -444,19 +443,7 @@ function Lessons({ studentId }: { studentId: string }) {
 												'DD.MM.YYYY HH:mm'
 											)}
 										</p>
-										<Badge
-											variant={
-												LESSON_STATUS_BADGE_VARIANTS[
-													lesson.status
-												]
-											}
-										>
-											{
-												LESSON_STATUS_LABELS[
-													lesson.status
-												]
-											}
-										</Badge>
+										<LessonStatusBadge lesson={lesson} />
 									</div>
 									<p className='mt-2 text-sm leading-5 text-[#3D453D]'>
 										{lesson.topic ?? 'Без темы'}
@@ -511,19 +498,9 @@ function Lessons({ studentId }: { studentId: string }) {
 												{lesson.durationMin} мин
 											</TableCell>
 											<TableCell>
-												<Badge
-													variant={
-														LESSON_STATUS_BADGE_VARIANTS[
-															lesson.status
-														]
-													}
-												>
-													{
-														LESSON_STATUS_LABELS[
-															lesson.status
-														]
-													}
-												</Badge>
+												<LessonStatusBadge
+													lesson={lesson}
+												/>
 											</TableCell>
 										</TableRow>
 									)

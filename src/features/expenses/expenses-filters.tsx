@@ -24,6 +24,8 @@ import {
 	SelectValue
 } from '@/components/ui/select'
 
+import { schoolToday } from '@/lib/school-time'
+
 import {
 	type ExpenseCategory,
 	type ExpenseFilters,
@@ -34,6 +36,7 @@ import {
 	toDateString
 } from './expense-filters'
 import { categoryOptions, statusOptions } from './expense-options'
+import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 
 const ALL_STATUSES = 'all'
 
@@ -58,6 +61,7 @@ export function PeriodFilter({
 	to: string
 	onChange: (period: { from: string; to: string }) => void
 }) {
+	const timezone = useSchoolTimezone()
 	const [month, setMonth] = useState(() => dayjs(from).toDate())
 	// Начало нового диапазона: пока выбран только первый день,
 	// период в URL не меняется
@@ -105,7 +109,7 @@ export function PeriodFilter({
 				<div className='flex flex-col sm:flex-row'>
 					<div className='flex flex-wrap gap-1 border-b p-2 sm:w-40 sm:flex-col sm:border-r sm:border-b-0'>
 						{periodPresets.map(preset => {
-							const range = getPresetRange(preset)
+							const range = getPresetRange(preset, timezone)
 							const isActive =
 								range.from === from && range.to === to
 
@@ -133,7 +137,7 @@ export function PeriodFilter({
 						onSelect={handleSelect}
 						month={month}
 						onMonthChange={setMonth}
-						disabled={{ after: new Date() }}
+						disabled={{ after: schoolToday(timezone) }}
 					/>
 				</div>
 			</PopoverContent>

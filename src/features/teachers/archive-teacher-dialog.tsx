@@ -1,6 +1,5 @@
 'use client'
 
-import dayjs from 'dayjs'
 import { Archive } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -17,6 +16,8 @@ import {
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
+import { schoolNow } from '@/lib/school-time'
+
 import { useArchiveTeacher } from './api/use-teacher-mutations'
 import {
 	UNKNOWN_ERROR_MESSAGE,
@@ -25,14 +26,11 @@ import {
 	parseApiError
 } from '@/api/errors'
 import type { TeacherResponse } from '@/api/generated/models'
+import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 
-function today() {
-	return dayjs().format('YYYY-MM-DD')
-}
-
-function validateEndedOn(value: string, startedOn: string) {
+function validateEndedOn(value: string, startedOn: string, today: string) {
 	if (!value) return null
-	if (value > today()) return 'Дата увольнения не может быть в будущем'
+	if (value > today) return 'Дата увольнения не может быть в будущем'
 	if (value < startedOn) return 'Дата увольнения раньше даты начала работы'
 	return null
 }
@@ -68,11 +66,13 @@ export function ArchiveTeacherDialog({
 	open: boolean
 	onOpenChange: (open: boolean) => void
 }) {
+	const timezone = useSchoolTimezone()
+	const today = schoolNow(timezone).format('YYYY-MM-DD')
 	const [endedOn, setEndedOn] = useState(today)
 	const [submitted, setSubmitted] = useState(false)
 	const archiveTeacher = useArchiveTeacher()
 	const validationError = submitted
-		? validateEndedOn(endedOn, teacher.startedOn)
+		? validateEndedOn(endedOn, teacher.startedOn, today)
 		: null
 	const requestError = archiveTeacher.error
 		? getArchiveErrorMessage(archiveTeacher.error)
@@ -82,7 +82,7 @@ export function ArchiveTeacherDialog({
 		onOpenChange(nextOpen)
 
 		if (!nextOpen) {
-			setEndedOn(today())
+			setEndedOn(today)
 			setSubmitted(false)
 			archiveTeacher.reset()
 		}
@@ -92,7 +92,7 @@ export function ArchiveTeacherDialog({
 		event.preventDefault()
 		setSubmitted(true)
 
-		if (validateEndedOn(endedOn, teacher.startedOn)) return
+		if (validateEndedOn(endedOn, teacher.startedOn, today)) return
 
 		archiveTeacher.mutate(
 			{ id: teacher.id, data: endedOn ? { endedOn } : {} },
@@ -141,7 +141,7 @@ export function ArchiveTeacherDialog({
 							type='date'
 							value={endedOn}
 							min={teacher.startedOn}
-							max={today()}
+							max={today}
 							onChange={event => setEndedOn(event.target.value)}
 							aria-invalid={Boolean(validationError)}
 							className='h-10'

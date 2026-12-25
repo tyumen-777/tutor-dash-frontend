@@ -1,6 +1,8 @@
 import dayjs from 'dayjs'
 import { z } from 'zod'
 
+import { schoolNow } from '@/lib/school-time'
+
 import type {
 	CreatePaymentRequest,
 	PaymentResponse,
@@ -33,20 +35,27 @@ export const paymentFormSchema = z.object({
 	paidOn: z
 		.string()
 		.min(1, 'Укажите дату')
-		.refine(value => dayjs(value).isValid(), 'Введите корректную дату')
-		.refine(
-			value => !dayjs(value).isAfter(dayjs(), 'day'),
-			'Дата не может быть в будущем'
-		),
+		.refine(value => dayjs(value).isValid(), 'Введите корректную дату'),
 	// Справочно: длительность занятий, на которую продан пакет; null — не указана
 	lessonDuration: z.number().int().positive().nullable(),
 	method: z.enum(methods, { error: 'Выберите способ оплаты' }),
 	comment: z.string().trim().max(2000, 'Не более 2000 символов')
 })
 
+/** Будущее отсчитывается от сегодняшнего дня школы, а не браузера. */
+export function createPaymentFormSchema(timezone: string) {
+	return paymentFormSchema.extend({
+		paidOn: paymentFormSchema.shape.paidOn.refine(
+			value => value <= schoolNow(timezone).format('YYYY-MM-DD'),
+			'Дата не может быть в будущем'
+		)
+	})
+}
+
 export type PaymentFormValues = z.infer<typeof paymentFormSchema>
 
 export function getCreateDefaultValues(
+	timezone: string,
 	studentId = ''
 ): Partial<PaymentFormValues> {
 	return {
@@ -54,7 +63,7 @@ export function getCreateDefaultValues(
 		amount: undefined,
 		lessonsCount: undefined,
 		lessonDuration: null,
-		paidOn: dayjs().format('YYYY-MM-DD'),
+		paidOn: schoolNow(timezone).format('YYYY-MM-DD'),
 		method: 'TRANSFER',
 		comment: ''
 	}

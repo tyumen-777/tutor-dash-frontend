@@ -73,9 +73,13 @@ function OrganizationForm({
 	})
 	const { isDirty } = form.formState
 
+	const { name, timezone } = settings
+
+	// Соседние карточки обновляют тот же settings: сбрасываем форму, только
+	// когда изменились её поля, иначе пропадут несохранённые правки
 	useEffect(() => {
-		form.reset(toOrganizationFormValues(settings))
-	}, [form, settings])
+		form.reset({ name, timezone })
+	}, [form, name, timezone])
 
 	// Зона школы может отсутствовать в нашем списке — тогда добавляем её
 	const timezoneOptions = useMemo<TimezoneOption[]>(

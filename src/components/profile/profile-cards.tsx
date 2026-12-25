@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import {
 	Card,
 	CardContent,
@@ -61,6 +62,24 @@ export function ContactRow({
 					{value}
 				</p>
 			</div>
+		</div>
+	)
+}
+
+/** Section data failed to load: without it an empty list looks like «nothing here». */
+export function LoadError({
+	message,
+	onRetry
+}: {
+	message: string
+	onRetry: () => void
+}) {
+	return (
+		<div className='flex flex-col items-start gap-3 text-sm'>
+			<p role='alert'>{message}</p>
+			<Button variant='outline' size='sm' onClick={onRetry}>
+				Повторить
+			</Button>
 		</div>
 	)
 }

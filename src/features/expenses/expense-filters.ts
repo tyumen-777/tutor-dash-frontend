@@ -1,5 +1,7 @@
 import dayjs, { type Dayjs } from 'dayjs'
 
+import { schoolToday } from '@/lib/school-time'
+
 import { categoryOptions, statusOptions } from './expense-options'
 import type {
 	ExpenseResponseCategory,
@@ -64,19 +66,24 @@ export const periodPresets = [
 	getRange: (today: Dayjs) => [Dayjs, Dayjs]
 }[]
 
-export function getPresetRange(preset: (typeof periodPresets)[number]) {
-	const [from, to] = preset.getRange(dayjs())
+/** Период отсчитывается от сегодняшнего дня школы, а не браузера. */
+export function getPresetRange(
+	preset: (typeof periodPresets)[number],
+	timezone: string
+) {
+	const [from, to] = preset.getRange(dayjs(schoolToday(timezone)))
 	return { from: toDateString(from), to: toDateString(to) }
 }
 
-export function getDefaultPeriod() {
-	return getPresetRange(periodPresets[0])
+export function getDefaultPeriod(timezone: string) {
+	return getPresetRange(periodPresets[0], timezone)
 }
 
 export function parseExpenseFilters(
-	params: Pick<URLSearchParams, 'get'>
+	params: Pick<URLSearchParams, 'get'>,
+	timezone: string
 ): ExpenseFilters {
-	const defaultPeriod = getDefaultPeriod()
+	const defaultPeriod = getDefaultPeriod(timezone)
 	let from = params.get('from')
 	let to = params.get('to')
 
@@ -102,9 +109,12 @@ export function parseExpenseFilters(
 	return { from, to, categories, status }
 }
 
-export function serializeExpenseFilters(filters: ExpenseFilters) {
+export function serializeExpenseFilters(
+	filters: ExpenseFilters,
+	timezone: string
+) {
 	const params = new URLSearchParams()
-	const defaultPeriod = getDefaultPeriod()
+	const defaultPeriod = getDefaultPeriod(timezone)
 
 	if (
 		filters.from !== defaultPeriod.from ||
@@ -123,8 +133,8 @@ export function serializeExpenseFilters(filters: ExpenseFilters) {
 	return params.toString()
 }
 
-export function hasActiveFilters(filters: ExpenseFilters) {
-	return serializeExpenseFilters(filters) !== ''
+export function hasActiveFilters(filters: ExpenseFilters, timezone: string) {
+	return serializeExpenseFilters(filters, timezone) !== ''
 }
 
 export function toListExpensesQuery(
