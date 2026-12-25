@@ -6,6 +6,7 @@ import { fromSchoolTime, schoolNow, toSchoolTime } from '@/lib/school-time'
 import type {
 	CreateLessonRequest,
 	LessonResponse,
+	ScheduleLessonRequest,
 	UpdateLessonRequest
 } from '@/api/generated/models'
 
@@ -21,8 +22,9 @@ const lessonFieldsSchema = z.object({
 	durationMin: z.number({ error: 'Выберите длительность' }).int().positive(),
 	topic: z.string().trim().max(500, 'Не более 500 символов'),
 	homework: z.string().trim().max(2000, 'Не более 2000 символов'),
-	// Пропуск без предупреждения: занятие списывается, преподавателю — доля ставки
-	attendance: z.enum(['ATTENDED', 'MISSED'])
+	// MISSED — пропуск без предупреждения: занятие списывается, преподавателю —
+	// доля ставки. PLANNED — занятие ещё впереди, списания и начисления нет
+	attendance: z.enum(['ATTENDED', 'MISSED', 'PLANNED'])
 })
 
 export type LessonFormValues = z.infer<typeof lessonFieldsSchema>
@@ -39,34 +41,58 @@ export function getTeacherMinLessonDate(timezone: string): string {
 		.format('YYYY-MM-DD')
 }
 
+export const PAST_PLANNED_TIME_MESSAGE = 'Это время уже прошло'
+
 // Дата и время вводятся по часам школы, а не браузера.
-// minDate — ограничение для преподавателя, который вносит своё занятие
-export function createLessonFormSchema(timezone: string, minDate?: string) {
+// minDate — ограничение для преподавателя, который вносит своё занятие;
+// canPlan — в форме есть вариант «Запланировано»
+export function createLessonFormSchema(
+	timezone: string,
+	{ minDate, canPlan = false }: { minDate?: string; canPlan?: boolean } = {}
+) {
+	const isFuture = (values: { date: string; time: string }) =>
+		fromSchoolTime(values.date, values.time, timezone).isAfter(dayjs())
+
 	return lessonFieldsSchema
 		.refine(
-			values =>
-				!fromSchoolTime(values.date, values.time, timezone).isAfter(
-					dayjs()
-				),
-			{ message: 'Занятие не может быть в будущем', path: ['time'] }
+			values => values.attendance === 'PLANNED' || !isFuture(values),
+			{
+				message: canPlan
+					? 'Для будущего занятия выберите статус «Запланировано»'
+					: 'Занятие не может быть в будущем',
+				path: ['time']
+			}
 		)
+		.refine(values => values.attendance !== 'PLANNED' || isFuture(values), {
+			message: PAST_PLANNED_TIME_MESSAGE,
+			path: ['time']
+		})
 		.refine(values => !minDate || values.date >= minDate, {
 			message: TOO_OLD_LESSON_MESSAGE,
 			path: ['date']
 		})
 }
 
+/**
+ * Date and time a new lesson starts with: the previous full hour for a held
+ * lesson, the next one for a planned lesson.
+ */
+export function getDefaultStart(timezone: string, planned: boolean) {
+	const start = schoolNow(timezone)
+		.add(planned ? 1 : -1, 'hour')
+		.startOf('hour')
+
+	return { date: start.format('YYYY-MM-DD'), time: start.format('HH:mm') }
+}
+
 export function getCreateDefaultValues(
 	timezone: string,
 	durationMin: number
 ): Partial<LessonFormValues> {
-	const now = schoolNow(timezone)
-
 	return {
 		studentId: '',
 		teacherId: '',
-		date: now.format('YYYY-MM-DD'),
-		time: now.subtract(1, 'hour').startOf('hour').format('HH:mm'),
+		...getDefaultStart(timezone, false),
 		durationMin,
 		topic: '',
 		homework: '',
@@ -92,6 +118,10 @@ export function getEditDefaultValues(
 	}
 }
 
+function toAttendance({ attendance }: LessonFormValues) {
+	return attendance === 'MISSED' ? 'MISSED' : 'ATTENDED'
+}
+
 // Ученик не меняется; пустые тема и ДЗ очищают поля
 export function toUpdateLessonRequest(
 	values: LessonFormValues,
@@ -105,7 +135,7 @@ export function toUpdateLessonRequest(
 			timezone
 		).toISOString(),
 		durationMin: values.durationMin,
-		attendance: values.attendance,
+		attendance: toAttendance(values),
 		topic: values.topic,
 		homework: values.homework
 	}
@@ -124,8 +154,25 @@ export function toCreateLessonRequest(
 			timezone
 		).toISOString(),
 		durationMin: values.durationMin,
-		attendance: values.attendance,
+		attendance: toAttendance(values),
 		topic: values.topic || undefined,
 		homework: values.homework || undefined
+	}
+}
+
+export function toScheduleLessonRequest(
+	values: LessonFormValues,
+	timezone: string
+): ScheduleLessonRequest {
+	return {
+		studentId: values.studentId,
+		teacherId: values.teacherId,
+		startsAt: fromSchoolTime(
+			values.date,
+			values.time,
+			timezone
+		).toISOString(),
+		durationMin: values.durationMin,
+		topic: values.topic || undefined
 	}
 }

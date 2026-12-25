@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select'
 
 import { formatMoney } from '@/lib/format-money'
+import { schoolNow, toSchoolTime } from '@/lib/school-time'
 
 import { useLessons } from './api/use-lessons'
 import { CancelLessonDialog } from './cancel-lesson-dialog'
@@ -139,6 +140,18 @@ export default function LessonsPage() {
 		const nextQuery = serializeLessonFilters(next)
 		router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
 			scroll: false
+		})
+	}
+
+	// Предстоящие занятия скрыты из общего списка, поэтому новое запланированное
+	// показываем фильтром «Запланировано» с сегодняшнего дня по его дату
+	function showPlanned(lesson: LessonResponse) {
+		updateFilters({
+			from: schoolNow(timezone).format('YYYY-MM-DD'),
+			to: toSchoolTime(lesson.startsAt, timezone).format('YYYY-MM-DD'),
+			teacherId: null,
+			status: 'SCHEDULED',
+			deleted: false
 		})
 	}
 
@@ -317,6 +330,7 @@ export default function LessonsPage() {
 					ownTeacher={isTeacherOnly ? myTeacher : undefined}
 					open={dialog?.type === 'create'}
 					onOpenChange={closeDialog}
+					onShowPlanned={showPlanned}
 				/>
 			) : null}
 			{dialog?.type === 'edit' ? (

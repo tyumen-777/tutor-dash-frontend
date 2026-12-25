@@ -42,15 +42,22 @@ import {
 } from '@/lib/school-time'
 import { cn } from '@/lib/utils'
 
-import { useCreateLesson, useUpdateLesson } from './api/use-lesson-mutations'
+import {
+	useCreateLesson,
+	useScheduleLesson,
+	useUpdateLesson
+} from './api/use-lesson-mutations'
 import {
 	type LessonFormValues,
+	PAST_PLANNED_TIME_MESSAGE,
 	TOO_OLD_LESSON_MESSAGE,
 	createLessonFormSchema,
 	getCreateDefaultValues,
+	getDefaultStart,
 	getEditDefaultValues,
 	getTeacherMinLessonDate,
 	toCreateLessonRequest,
+	toScheduleLessonRequest,
 	toUpdateLessonRequest
 } from './lesson-form-schema'
 import {
@@ -83,6 +90,7 @@ import type {
 } from '@/api/generated/models'
 import { useStudentsControllerGetStudentBalance } from '@/api/generated/students/students'
 import {
+	useCanManageLessons,
 	useIsTeacherOnly,
 	useSchoolTimezone
 } from '@/features/auth/api/use-organization-role'
@@ -91,33 +99,48 @@ import { useOrganizationSettings } from '@/features/settings/api/use-organizatio
 import { getStudentFullName } from '@/features/students/format'
 import { StudentCombobox } from '@/features/students/student-combobox'
 import { useTeachers } from '@/features/teachers/api/use-teachers'
+import { VacationNotice } from '@/features/vacations/vacation-notice'
+
+const ATTENDANCE_OPTIONS = [
+	{ value: 'ATTENDED', label: 'Проведено' },
+	{ value: 'MISSED', label: 'Ученик не пришёл' }
+] as const
+
+const STATUS_OPTIONS = [
+	...ATTENDANCE_OPTIONS,
+	{ value: 'PLANNED', label: 'Запланировано' }
+] as const
 
 /**
  * Registers a held lesson: one lesson is deducted from the student and the
  * teacher is credited by their hourly rate. With `lesson` it edits a held
  * lesson instead; the student stays the same and the deduction is untouched.
  *
+ * A manager can also plan a future lesson here: nothing is deducted or credited
+ * until it is marked. `onShowPlanned` adds a link to it to the success toast.
+ *
  * With `ownTeacher` the lesson is registered for that teacher only (a teacher
  * in their cabinet). A teacher-only member edits just topic and homework.
  */
-const ATTENDANCE_OPTIONS = [
-	{ value: 'ATTENDED', label: 'Проведено' },
-	{ value: 'MISSED', label: 'Ученик не пришёл' }
-] as const
-
 export function LessonFormDialog({
 	lesson,
 	ownTeacher,
 	open,
-	onOpenChange
+	onOpenChange,
+	onShowPlanned
 }: {
 	lesson?: LessonResponse
 	ownTeacher?: TeacherResponse
 	open: boolean
 	onOpenChange: (open: boolean) => void
+	onShowPlanned?: (lesson: LessonResponse) => void
 }) {
 	const isEdit = Boolean(lesson)
 	const isTeacherOnly = useIsTeacherOnly()
+	const canManage = useCanManageLessons()
+	// Планирует занятия только менеджер
+	const canPlan = !isEdit && canManage
+	const statusOptions = canPlan ? STATUS_OPTIONS : ATTENDANCE_OPTIONS
 	// У выплаченного занятия меняются только тема и домашнее задание;
 	// у преподавателя время и длительность меняет администратор
 	const paidOut = Boolean(lesson?.payoutExpenseId)
@@ -127,8 +150,8 @@ export function LessonFormDialog({
 	const minDate =
 		!isEdit && isTeacherOnly ? getTeacherMinLessonDate(timezone) : undefined
 	const schema = useMemo(
-		() => createLessonFormSchema(timezone, minDate),
-		[timezone, minDate]
+		() => createLessonFormSchema(timezone, { minDate, canPlan }),
+		[timezone, minDate, canPlan]
 	)
 	// Длительности задаёт школа в /settings/school
 	const settings = useOrganizationSettings()
@@ -155,9 +178,15 @@ export function LessonFormDialog({
 		defaultValues,
 		reValidateMode: 'onChange'
 	})
+	// Читается при рендере: иначе форма не подпишется на это состояние
+	const { isSubmitted } = form.formState
 	const createLesson = useCreateLesson()
 	const updateLesson = useUpdateLesson(lesson?.teacher.id)
-	const mutation = isEdit ? updateLesson : createLesson
+	const scheduleLesson = useScheduleLesson()
+	const isPending =
+		createLesson.isPending ||
+		updateLesson.isPending ||
+		scheduleLesson.isPending
 	const [formError, setFormError] = useState<string | null>(null)
 
 	// Пересобираем форму при каждом открытии, чтобы время было актуальным
@@ -266,6 +295,7 @@ export function LessonFormDialog({
 			? Number(datedRate.hourlyRate)
 			: null
 	const missed = attendance === 'MISSED'
+	const planned = attendance === 'PLANNED'
 	// Отмеченный ранее пропуск хранит свою долю; новый — по настройке школы
 	const missedPayShare =
 		lesson?.attendance === 'MISSED' && lesson.missedPayShare
@@ -316,11 +346,30 @@ export function LessonFormDialog({
 		})
 	}, [isEdit, ownTeacher, studentTeacherId, form])
 
+	function handleStatusChange(next: LessonFormValues['attendance']) {
+		const untouched =
+			!form.getFieldState('date').isDirty &&
+			!form.getFieldState('time').isDirty
+
+		form.setValue('attendance', next, { shouldDirty: true })
+
+		// Прошедший час не подходит будущему занятию и наоборот. Введённые
+		// вручную дату и время не трогаем
+		if (untouched && planned !== (next === 'PLANNED')) {
+			const start = getDefaultStart(timezone, next === 'PLANNED')
+			form.setValue('date', start.date)
+			form.setValue('time', start.time)
+		}
+		if (isSubmitted) void form.trigger(['date', 'time'])
+	}
+
 	function handleOpenChange(nextOpen: boolean) {
 		onOpenChange(nextOpen)
 
 		if (!nextOpen) {
-			mutation.reset()
+			createLesson.reset()
+			updateLesson.reset()
+			scheduleLesson.reset()
 			setFormError(null)
 		}
 	}
@@ -353,8 +402,9 @@ export function LessonFormDialog({
 			hasMessage(apiError, 'already has a lesson')
 		) {
 			form.setError('time', {
-				message:
-					'В это время уже есть занятие. Если оно запланировано, отметьте его в календаре'
+				message: planned
+					? 'У преподавателя уже есть занятие в это время'
+					: 'В это время уже есть занятие. Если оно запланировано, отметьте его в календаре'
 			})
 			return
 		}
@@ -362,6 +412,10 @@ export function LessonFormDialog({
 			form.setError('studentId', {
 				message: 'Ученик закреплён за другим преподавателем'
 			})
+			return
+		}
+		if (planned && hasMessage(apiError, 'in the future')) {
+			form.setError('time', { message: PAST_PLANNED_TIME_MESSAGE })
 			return
 		}
 		if (apiError.status === 400 && hasMessage(apiError, 'Student')) {
@@ -421,6 +475,28 @@ export function LessonFormDialog({
 			return
 		}
 
+		if (values.attendance === 'PLANNED') {
+			scheduleLesson.mutate(
+				{ data: toScheduleLessonRequest(values, timezone) },
+				{
+					onSuccess: saved => {
+						toast.success(
+							`Занятие запланировано на ${toSchoolTime(saved.startsAt, timezone).format('DD.MM.YYYY HH:mm')}`,
+							onShowPlanned && {
+								action: {
+									label: 'Показать',
+									onClick: () => onShowPlanned(saved)
+								}
+							}
+						)
+						handleOpenChange(false)
+					},
+					onError: handleError
+				}
+			)
+			return
+		}
+
 		createLesson.mutate(
 			{
 				data: {
@@ -446,6 +522,63 @@ export function LessonFormDialog({
 			}
 		)
 	}
+
+	const today = schoolNow(timezone).format('YYYY-MM-DD')
+	// Статус определяет, какие даты допустимы, поэтому при создании он первый
+	const statusField = (
+		<Controller
+			name='attendance'
+			control={form.control}
+			render={({ field }) => (
+				<Field>
+					<FieldLabel id='lesson-attendance-label'>
+						{canPlan ? 'Статус' : 'Посещение'}
+					</FieldLabel>
+					<div
+						role='radiogroup'
+						aria-labelledby='lesson-attendance-label'
+						className={cn(
+							'bg-muted grid gap-1 rounded-lg p-1',
+							canPlan ? 'sm:grid-cols-3' : 'grid-cols-2'
+						)}
+					>
+						{statusOptions.map(option => {
+							const checked = field.value === option.value
+							return (
+								<button
+									key={option.value}
+									type='button'
+									role='radio'
+									aria-checked={checked}
+									disabled={topicOnly}
+									onClick={() =>
+										handleStatusChange(option.value)
+									}
+									className={cn(
+										'h-9 rounded-md px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+										!checked
+											? 'text-muted-foreground hover:text-foreground'
+											: option.value === 'MISSED'
+												? 'bg-amber-100 text-amber-900 shadow-sm dark:bg-amber-950 dark:text-amber-300'
+												: 'bg-background shadow-sm'
+									)}
+								>
+									{option.label}
+								</button>
+							)
+						})}
+					</div>
+					{missed ? (
+						<FieldDescription>
+							Ученик не пришёл без предупреждения: с абонемента
+							спишется одно занятие, преподавателю —{' '}
+							{formatPayShare(missedPayShare)}.
+						</FieldDescription>
+					) : null}
+				</Field>
+			)}
+		/>
+	)
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
@@ -475,9 +608,11 @@ export function LessonFormDialog({
 										? 'Занятие вошло в выплату преподавателю: можно изменить только тему и домашнее задание. Чтобы изменить остальное, отмените выплату в расходах.'
 										: topicOnly
 											? 'Можно изменить тему и домашнее задание. Время, длительность и отмену занятия меняет администратор школы.'
-											: isEdit
-												? 'Списание у ученика не изменится. Начисление преподавателю пересчитается по длительности и ставке.'
-												: 'У ученика спишется одно занятие, а преподавателю начислится оплата по его ставке.'}
+											: planned
+												? 'Занятие спишется, только когда его отметят проведённым или пропущенным.'
+												: isEdit
+													? 'Списание у ученика не изменится. Начисление преподавателю пересчитается по длительности и ставке.'
+													: 'У ученика спишется одно занятие, а преподавателю начислится оплата по его ставке.'}
 								</DialogDescription>
 							</div>
 						</div>
@@ -485,6 +620,8 @@ export function LessonFormDialog({
 
 					<div className='min-h-0 overflow-y-auto overscroll-contain pr-1'>
 						<FieldGroup>
+							{canPlan ? statusField : null}
+
 							{lesson ? (
 								<Field>
 									<FieldLabel htmlFor='lesson-student'>
@@ -547,7 +684,7 @@ export function LessonFormDialog({
 													}
 												>
 													{onCredit
-														? `Оплаченных занятий нет — занятие пойдёт в долг${selectedStudent.lessonsLeft < 0 ? ` (уже в долг: ${formatLessons(-selectedStudent.lessonsLeft)})` : ''} и спишется со следующей оплаты`
+														? `Оплаченных занятий нет — ${planned ? 'после отметки ' : ''}занятие пойдёт в долг${selectedStudent.lessonsLeft < 0 ? ` (уже в долг: ${formatLessons(-selectedStudent.lessonsLeft)})` : ''} и спишется со следующей оплаты`
 														: `Осталось ${formatLessons(selectedStudent.lessonsLeft)}`}
 												</FieldDescription>
 											) : null}
@@ -630,6 +767,8 @@ export function LessonFormDialog({
 								<Controller
 									name='date'
 									control={form.control}
+									// Прошло ли время, зависит и от даты
+									rules={{ deps: ['time'] }}
 									render={({ field, fieldState }) => (
 										<Field
 											data-invalid={fieldState.invalid}
@@ -641,10 +780,10 @@ export function LessonFormDialog({
 												{...field}
 												id={field.name}
 												type='date'
-												max={schoolNow(timezone).format(
-													'YYYY-MM-DD'
-												)}
-												min={minDate}
+												max={
+													planned ? undefined : today
+												}
+												min={planned ? today : minDate}
 												disabled={topicOnly}
 												aria-invalid={
 													fieldState.invalid
@@ -763,62 +902,7 @@ export function LessonFormDialog({
 								</p>
 							) : null}
 
-							<Controller
-								name='attendance'
-								control={form.control}
-								render={({ field }) => (
-									<Field>
-										<FieldLabel id='lesson-attendance-label'>
-											Посещение
-										</FieldLabel>
-										<div
-											role='radiogroup'
-											aria-labelledby='lesson-attendance-label'
-											className='bg-muted grid grid-cols-2 gap-1 rounded-lg p-1'
-										>
-											{ATTENDANCE_OPTIONS.map(option => {
-												const checked =
-													field.value === option.value
-												return (
-													<button
-														key={option.value}
-														type='button'
-														role='radio'
-														aria-checked={checked}
-														disabled={topicOnly}
-														onClick={() =>
-															field.onChange(
-																option.value
-															)
-														}
-														className={cn(
-															'h-9 rounded-md px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-															!checked
-																? 'text-muted-foreground hover:text-foreground'
-																: option.value ===
-																	  'MISSED'
-																	? 'bg-amber-100 text-amber-900 shadow-sm dark:bg-amber-950 dark:text-amber-300'
-																	: 'bg-background shadow-sm'
-														)}
-													>
-														{option.label}
-													</button>
-												)
-											})}
-										</div>
-										{missed ? (
-											<FieldDescription>
-												Ученик не пришёл без
-												предупреждения: с абонемента
-												спишется одно занятие,
-												преподавателю —{' '}
-												{formatPayShare(missedPayShare)}
-												.
-											</FieldDescription>
-										) : null}
-									</Field>
-								)}
-							/>
+							{canPlan ? null : statusField}
 
 							{durationMismatch ? (
 								<p
@@ -832,6 +916,13 @@ export function LessonFormDialog({
 								</p>
 							) : null}
 
+							{planned ? (
+								<VacationNotice
+									studentId={studentId}
+									date={date}
+								/>
+							) : null}
+
 							{timezone !== getBrowserTimezone() ? (
 								<p className='text-muted-foreground -mt-2 text-sm'>
 									Дата и время — по часам школы (
@@ -840,36 +931,38 @@ export function LessonFormDialog({
 								</p>
 							) : null}
 
-							<p
-								aria-live='polite'
-								className='bg-muted -mt-2 rounded-md px-3 py-2 text-sm'
-							>
-								{isEdit
-									? 'Преподавателю будет начислено:'
-									: 'Преподавателю начислится:'}{' '}
-								<span className='font-semibold tabular-nums'>
-									{teacherPay === null
-										? '—'
-										: formatMoney(teacherPay)}
-								</span>
-								{missed ? (
-									<span className='text-muted-foreground'>
-										{' '}
-										· пропуск,{' '}
-										{formatPayShare(missedPayShare)},
-										округление вверх до {PAY_ROUNDING_STEP}{' '}
-										₽
+							{planned ? null : (
+								<p
+									aria-live='polite'
+									className='bg-muted -mt-2 rounded-md px-3 py-2 text-sm'
+								>
+									{isEdit
+										? 'Преподавателю будет начислено:'
+										: 'Преподавателю начислится:'}{' '}
+									<span className='font-semibold tabular-nums'>
+										{teacherPay === null
+											? '—'
+											: formatMoney(teacherPay)}
 									</span>
-								) : teacherPay !== null &&
-								  durationMin !== 60 ? (
-									<span className='text-muted-foreground'>
-										{' '}
-										· ставка / 60 × {durationMin},
-										округление вверх до {PAY_ROUNDING_STEP}{' '}
-										₽
-									</span>
-								) : null}
-							</p>
+									{missed ? (
+										<span className='text-muted-foreground'>
+											{' '}
+											· пропуск,{' '}
+											{formatPayShare(missedPayShare)},
+											округление вверх до{' '}
+											{PAY_ROUNDING_STEP} ₽
+										</span>
+									) : teacherPay !== null &&
+									  durationMin !== 60 ? (
+										<span className='text-muted-foreground'>
+											{' '}
+											· ставка / 60 × {durationMin},
+											округление вверх до{' '}
+											{PAY_ROUNDING_STEP} ₽
+										</span>
+									) : null}
+								</p>
+							)}
 
 							<Controller
 								name='topic'
@@ -893,27 +986,33 @@ export function LessonFormDialog({
 								)}
 							/>
 
-							<Controller
-								name='homework'
-								control={form.control}
-								render={({ field, fieldState }) => (
-									<Field data-invalid={fieldState.invalid}>
-										<FieldLabel htmlFor={field.name}>
-											Домашнее задание
-										</FieldLabel>
-										<Textarea
-											{...field}
-											id={field.name}
-											rows={2}
-											placeholder='Необязательно'
-											aria-invalid={fieldState.invalid}
-										/>
-										<FieldError
-											errors={[fieldState.error]}
-										/>
-									</Field>
-								)}
-							/>
+							{planned ? null : (
+								<Controller
+									name='homework'
+									control={form.control}
+									render={({ field, fieldState }) => (
+										<Field
+											data-invalid={fieldState.invalid}
+										>
+											<FieldLabel htmlFor={field.name}>
+												Домашнее задание
+											</FieldLabel>
+											<Textarea
+												{...field}
+												id={field.name}
+												rows={2}
+												placeholder='Необязательно'
+												aria-invalid={
+													fieldState.invalid
+												}
+											/>
+											<FieldError
+												errors={[fieldState.error]}
+											/>
+										</Field>
+									)}
+								/>
+							)}
 						</FieldGroup>
 					</div>
 
@@ -931,12 +1030,14 @@ export function LessonFormDialog({
 						>
 							Отмена
 						</Button>
-						<Button type='submit' disabled={mutation.isPending}>
-							{mutation.isPending
+						<Button type='submit' disabled={isPending}>
+							{isPending
 								? 'Сохранение…'
 								: isEdit
 									? 'Сохранить'
-									: 'Добавить занятие'}
+									: planned
+										? 'Запланировать'
+										: 'Добавить занятие'}
 						</Button>
 					</DialogFooter>
 				</form>
