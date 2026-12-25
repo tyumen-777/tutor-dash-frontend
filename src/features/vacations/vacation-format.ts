@@ -62,6 +62,13 @@ export function getReturnDay(vacations: VacationResponse[], dateTo: string) {
 	return day
 }
 
+/** «1 ученику», «5 ученикам» */
+export function formatStudentsDative(count: number) {
+	const isOne = count % 10 === 1 && count % 100 !== 11
+
+	return `${count} ${isOne ? 'ученику' : 'ученикам'}`
+}
+
 export function getVacationErrorMessage(error: ApiError) {
 	if (hasMessage(error, 'overlaps')) {
 		return 'На эти дни каникулы уже есть. Измените их или выберите другие даты.'

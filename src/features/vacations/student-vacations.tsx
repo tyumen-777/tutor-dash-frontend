@@ -1,6 +1,6 @@
 'use client'
 
-import { Palmtree, Pencil, X } from 'lucide-react'
+import { Palmtree, Pencil, Send, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import {
 	getReturnDay,
 	getVacationName
 } from './vacation-format'
+import { VacationNoticeDialog } from './vacation-notice-dialog'
 import type { StudentResponse, VacationResponse } from '@/api/generated/models'
 import { useSchoolTimezone } from '@/features/auth/api/use-organization-role'
 import { getStudentFullName } from '@/features/students/format'
@@ -27,7 +28,7 @@ const SCHOOL_VACATION_DAYS_AHEAD = 28
 
 type DialogState =
 	| { type: 'create'; initialFrom?: string }
-	| { type: 'edit' | 'delete'; vacation: VacationResponse }
+	| { type: 'edit' | 'delete' | 'notice'; vacation: VacationResponse }
 	| null
 
 /** Current and upcoming vacations of a student and of the school. */
@@ -102,6 +103,21 @@ export function StudentVacations({
 											type='button'
 											size='icon-sm'
 											variant='ghost'
+											title='Сообщить в Telegram'
+											aria-label={`Сообщить в Telegram: ${days}`}
+											onClick={() =>
+												setDialog({
+													type: 'notice',
+													vacation
+												})
+											}
+										>
+											<Send aria-hidden />
+										</Button>
+										<Button
+											type='button'
+											size='icon-sm'
+											variant='ghost'
 											aria-label={`Изменить каникулы: ${days}`}
 											onClick={() =>
 												setDialog({
@@ -163,6 +179,12 @@ export function StudentVacations({
 			{dialog?.type === 'edit' ? (
 				<VacationDialog
 					student={current}
+					vacation={dialog.vacation}
+					onClose={() => setDialog(null)}
+				/>
+			) : null}
+			{dialog?.type === 'notice' ? (
+				<VacationNoticeDialog
 					vacation={dialog.vacation}
 					onClose={() => setDialog(null)}
 				/>

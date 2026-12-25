@@ -28,6 +28,8 @@ import type {
 	PreviewVacationRequest,
 	UpdateVacationRequest,
 	VacationListResponse,
+	VacationNoticePreviewResponse,
+	VacationNoticeSentResponse,
 	VacationPreviewResponse,
 	VacationResponse
 } from '../models'
@@ -601,6 +603,273 @@ export const useVacationsControllerDeleteVacation = <
 > => {
 	return useMutation(
 		getVacationsControllerDeleteVacationMutationOptions(options),
+		queryClient
+	)
+}
+/**
+ * Кому и что придёт в Telegram: дни каникул ученика и первое занятие после них. Ничего не отправляет.
+ * @summary Предпросмотр сообщения о каникулах
+ */
+export const vacationsControllerPreviewNotice = (
+	id: string,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<VacationNoticePreviewResponse>(
+		{ url: `/vacations/${id}/notice`, method: 'GET', signal },
+		options
+	)
+}
+
+export const getVacationsControllerPreviewNoticeQueryKey = (id: string) => {
+	return [`/vacations/${id}/notice`] as const
+}
+
+export const getVacationsControllerPreviewNoticeQueryOptions = <
+	TData = Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+	TError = ErrorType<void>
+>(
+	id: string,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	}
+) => {
+	const { query: queryOptions, request: requestOptions } = options ?? {}
+
+	const queryKey =
+		queryOptions?.queryKey ??
+		getVacationsControllerPreviewNoticeQueryKey(id)
+
+	const queryFn: QueryFunction<
+		Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>
+	> = ({ signal }) =>
+		vacationsControllerPreviewNotice(id, requestOptions, signal)
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as UseQueryOptions<
+		Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type VacationsControllerPreviewNoticeQueryResult = NonNullable<
+	Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>
+>
+export type VacationsControllerPreviewNoticeQueryError = ErrorType<void>
+
+export function useVacationsControllerPreviewNotice<
+	TData = Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+	TError = ErrorType<void>
+>(
+	id: string,
+	options: {
+		query: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				DefinedInitialDataOptions<
+					Awaited<
+						ReturnType<typeof vacationsControllerPreviewNotice>
+					>,
+					TError,
+					Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>
+				>,
+				'initialData'
+			>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useVacationsControllerPreviewNotice<
+	TData = Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+	TError = ErrorType<void>
+>(
+	id: string,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+				TError,
+				TData
+			>
+		> &
+			Pick<
+				UndefinedInitialDataOptions<
+					Awaited<
+						ReturnType<typeof vacationsControllerPreviewNotice>
+					>,
+					TError,
+					Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>
+				>,
+				'initialData'
+			>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+export function useVacationsControllerPreviewNotice<
+	TData = Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+	TError = ErrorType<void>
+>(
+	id: string,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * @summary Предпросмотр сообщения о каникулах
+ */
+
+export function useVacationsControllerPreviewNotice<
+	TData = Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+	TError = ErrorType<void>
+>(
+	id: string,
+	options?: {
+		query?: Partial<
+			UseQueryOptions<
+				Awaited<ReturnType<typeof vacationsControllerPreviewNotice>>,
+				TError,
+				TData
+			>
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+	queryKey: DataTag<QueryKey, TData, TError>
+} {
+	const queryOptions = getVacationsControllerPreviewNoticeQueryOptions(
+		id,
+		options
+	)
+
+	const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+		TData,
+		TError
+	> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+	return withQueryKey(query, queryOptions.queryKey)
+}
+
+/**
+ * Отправляет сообщение в чаты учеников, где включены напоминания о занятиях. Чат, который уже получил такое же сообщение, пропускается.
+ * @summary Сообщение о каникулах
+ */
+export const vacationsControllerSendNotice = (
+	id: string,
+	options?: SecondParameter<typeof apiRequest>,
+	signal?: AbortSignal
+) => {
+	return apiRequest<VacationNoticeSentResponse>(
+		{ url: `/vacations/${id}/notice`, method: 'POST', signal },
+		options
+	)
+}
+
+export const getVacationsControllerSendNoticeMutationKey = () =>
+	['vacationsControllerSendNotice'] as const
+
+export const getVacationsControllerSendNoticeMutationOptions = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof vacationsControllerSendNotice>>,
+		TError,
+		VacationsControllerSendNoticeMutationVariables,
+		TContext
+	>
+	request?: SecondParameter<typeof apiRequest>
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof vacationsControllerSendNotice>>,
+	TError,
+	VacationsControllerSendNoticeMutationVariables,
+	TContext
+> => {
+	const mutationKey = getVacationsControllerSendNoticeMutationKey()
+	const { mutation: mutationOptions, request: requestOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey }, request: undefined }
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof vacationsControllerSendNotice>>,
+		VacationsControllerSendNoticeMutationVariables
+	> = props => {
+		const { id } = props ?? {}
+
+		return vacationsControllerSendNotice(id, requestOptions)
+	}
+
+	return { mutationFn, ...mutationOptions }
+}
+
+export type VacationsControllerSendNoticeMutationResult = NonNullable<
+	Awaited<ReturnType<typeof vacationsControllerSendNotice>>
+>
+
+export type VacationsControllerSendNoticeMutationError = ErrorType<void>
+export type VacationsControllerSendNoticeMutationVariables = { id: string }
+
+/**
+ * @summary Сообщение о каникулах
+ */
+export const useVacationsControllerSendNotice = <
+	TError = ErrorType<void>,
+	TContext = unknown
+>(
+	options?: {
+		mutation?: UseMutationOptions<
+			Awaited<ReturnType<typeof vacationsControllerSendNotice>>,
+			TError,
+			VacationsControllerSendNoticeMutationVariables,
+			TContext
+		>
+		request?: SecondParameter<typeof apiRequest>
+	},
+	queryClient?: QueryClient
+): UseMutationResult<
+	Awaited<ReturnType<typeof vacationsControllerSendNotice>>,
+	TError,
+	VacationsControllerSendNoticeMutationVariables,
+	TContext
+> => {
+	return useMutation(
+		getVacationsControllerSendNoticeMutationOptions(options),
 		queryClient
 	)
 }

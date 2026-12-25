@@ -8,6 +8,8 @@ import {
 	useVacationsControllerCreateVacation,
 	useVacationsControllerDeleteVacation,
 	useVacationsControllerListVacations,
+	useVacationsControllerPreviewNotice,
+	useVacationsControllerSendNotice,
 	useVacationsControllerUpdateVacation,
 	vacationsControllerPreviewVacation
 } from '@/api/generated/vacations/vacations'
@@ -37,6 +39,18 @@ export function useVacationPreview(request: PreviewVacationRequest | null) {
 		// Календарь могли изменить: перед сохранением нужны свежие цифры
 		staleTime: 0
 	})
+}
+
+/** Who will be told about the vacation and what they will read. */
+export function useVacationNoticePreview(id: string) {
+	return useVacationsControllerPreviewNotice(id, {
+		// Занятия и чаты меняются в других разделах
+		query: { staleTime: 0, gcTime: 0 }
+	})
+}
+
+export function useSendVacationNotice() {
+	return useVacationsControllerSendNotice()
 }
 
 /** A vacation removes or returns lessons, so the calendar is refreshed too. */

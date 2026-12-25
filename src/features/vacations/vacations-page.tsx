@@ -1,6 +1,6 @@
 'use client'
 
-import { Palmtree, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Palmtree, Pencil, Plus, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -20,6 +20,7 @@ import { useVacations } from './api/use-vacations'
 import { DeleteVacationDialog } from './delete-vacation-dialog'
 import { VacationDialog } from './vacation-dialog'
 import { formatVacationDays, getVacationName } from './vacation-format'
+import { VacationNoticeDialog } from './vacation-notice-dialog'
 import type { VacationResponse } from '@/api/generated/models'
 import {
 	useCanManageSettings,
@@ -28,7 +29,7 @@ import {
 
 type DialogState =
 	| { type: 'create' }
-	| { type: 'edit' | 'delete'; vacation: VacationResponse }
+	| { type: 'edit' | 'delete' | 'notice'; vacation: VacationResponse }
 	| null
 
 /** Vacations of the whole school. */
@@ -113,6 +114,21 @@ export function VacationsPage() {
 										{canManage ? (
 											<>
 												<Button
+													variant='outline'
+													size='sm'
+													title='Сообщить ученикам в Telegram'
+													aria-label={`Сообщить в Telegram: ${name}`}
+													onClick={() =>
+														setDialog({
+															type: 'notice',
+															vacation
+														})
+													}
+												>
+													<Send data-icon='inline-start' />
+													Сообщить
+												</Button>
+												<Button
 													variant='ghost'
 													size='icon'
 													aria-label={`Изменить: ${name}`}
@@ -171,6 +187,12 @@ export function VacationsPage() {
 			) : null}
 			{dialog?.type === 'edit' ? (
 				<VacationDialog
+					vacation={dialog.vacation}
+					onClose={() => setDialog(null)}
+				/>
+			) : null}
+			{dialog?.type === 'notice' ? (
+				<VacationNoticeDialog
 					vacation={dialog.vacation}
 					onClose={() => setDialog(null)}
 				/>
