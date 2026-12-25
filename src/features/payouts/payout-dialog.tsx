@@ -28,7 +28,7 @@ import { Textarea } from '@/components/ui/textarea'
 
 import { formatMoney } from '@/lib/format-money'
 
-import { useCreatePayout } from './api/use-payouts'
+import { useCreatePayout, usePayoutReport } from './api/use-payouts'
 import {
 	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
@@ -45,13 +45,24 @@ import { formatPeriod } from '@/features/expenses/expense-filters'
 import { paymentMethodOptions } from '@/features/income/payment-options'
 import { pluralize } from '@/features/main/format'
 
+function getPeriodError(
+	{ from, to }: { from: string; to: string },
+	today: string
+) {
+	if (!from || !to) return 'Укажите обе даты периода'
+	if (from > to) return 'Начало периода позже его конца'
+	if (to > today) return 'Период не может заканчиваться в будущем'
+	return null
+}
+
 /**
- * Pays the teacher for every unpaid held lesson of the period. The amount
- * is not editable: the backend sums the lessons' pay.
+ * Pays the teacher for every unpaid held lesson of the period. The period
+ * starts as the page's one and can be changed here without touching the page.
+ * The amount is not editable: the backend sums the lessons' pay.
  */
 export function PayoutDialog({
 	teacher,
-	period,
+	period: initialPeriod,
 	currency,
 	open,
 	onOpenChange
@@ -63,12 +74,37 @@ export function PayoutDialog({
 	onOpenChange: (open: boolean) => void
 }) {
 	const today = dayjs().format('YYYY-MM-DD')
+	const yesterday = dayjs().subtract(1, 'day').format('YYYY-MM-DD')
+	const [period, setPeriod] = useState(() => ({
+		...initialPeriod,
+		// «Этот месяц» на странице заканчивается последним числом месяца
+		to: initialPeriod.to > today ? today : initialPeriod.to
+	}))
 	const [paidOn, setPaidOn] = useState(today)
 	const [method, setMethod] = useState<CreatePayoutRequestMethod>('TRANSFER')
 	const [comment, setComment] = useState('')
 	const [dateError, setDateError] = useState<string | null>(null)
 	const [formError, setFormError] = useState<string | null>(null)
 	const createPayout = useCreatePayout()
+
+	const periodError = getPeriodError(period, today)
+	const report = usePayoutReport(
+		{ ...period, teacherId: teacher.id },
+		{ enabled: !periodError }
+	)
+	// Во время пересчёта сумма скрыта, чтобы не выплатить по устаревшей
+	const isCounting = !periodError && report.isFetching
+	const isReady = !periodError && !report.isFetching && report.isSuccess
+	// Преподавателя без занятий в периоде и без долга в отчёте нет
+	const row = isReady ? report.data.teachers[0] : undefined
+	const due = row?.due ?? '0'
+	const dueBefore = row?.dueBefore ?? '0'
+	const canPay = isReady && Number(due) > 0
+
+	function updatePeriod(next: Partial<typeof period>) {
+		setPeriod(current => ({ ...current, ...next }))
+		setFormError(null)
+	}
 
 	function handleOpenChange(nextOpen: boolean) {
 		onOpenChange(nextOpen)
@@ -104,6 +140,8 @@ export function PayoutDialog({
 		setDateError(null)
 		setFormError(null)
 
+		if (!canPay) return
+
 		if (!paidOn) {
 			setDateError('Укажите дату')
 			return
@@ -133,7 +171,7 @@ export function PayoutDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className='sm:max-w-lg'>
+			<DialogContent className='max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg'>
 				<form className='flex flex-col gap-4' onSubmit={handleSubmit}>
 					<DialogHeader className='pr-8'>
 						<div className='flex items-start gap-3'>
@@ -145,31 +183,118 @@ export function PayoutDialog({
 									Выплата · {teacher.fullName}
 								</DialogTitle>
 								<DialogDescription>
-									{formatPeriod(period.from, period.to)}:{' '}
-									{pluralize(teacher.unpaidLessonsCount, {
-										one: 'невыплаченное занятие',
-										few: 'невыплаченных занятия',
-										many: 'невыплаченных занятий'
-									})}
-									. Выплата появится в расходах как зарплата,
-									а занятия будут отмечены выплаченными.
+									Оплачиваются все невыплаченные занятия за
+									выбранные даты. Выплата появится в расходах
+									как зарплата, а занятия будут отмечены
+									выплаченными.
 								</DialogDescription>
 							</div>
 						</div>
 					</DialogHeader>
 
-					<div className='bg-muted/50 rounded-lg border px-4 py-3'>
+					<div className='flex flex-col gap-2'>
+						<div className='grid grid-cols-2 gap-4'>
+							<Field data-invalid={!!periodError}>
+								<FieldLabel htmlFor='payout-from'>
+									Занятия с
+								</FieldLabel>
+								<Input
+									id='payout-from'
+									type='date'
+									value={period.from}
+									max={today}
+									onChange={event =>
+										updatePeriod({
+											from: event.target.value
+										})
+									}
+									aria-invalid={!!periodError}
+									className='h-10'
+								/>
+							</Field>
+							<Field data-invalid={!!periodError}>
+								<FieldLabel htmlFor='payout-to'>
+									по (включительно)
+								</FieldLabel>
+								<Input
+									id='payout-to'
+									type='date'
+									value={period.to}
+									max={today}
+									onChange={event =>
+										updatePeriod({ to: event.target.value })
+									}
+									aria-invalid={!!periodError}
+									className='h-10'
+								/>
+							</Field>
+						</div>
+						{periodError ? (
+							<FieldError errors={[{ message: periodError }]} />
+						) : null}
+						<Button
+							type='button'
+							variant='outline'
+							size='sm'
+							className='self-start'
+							disabled={
+								period.from > yesterday ||
+								period.to === yesterday
+							}
+							onClick={() => updatePeriod({ to: yesterday })}
+						>
+							По вчерашний день
+						</Button>
+					</div>
+
+					<div
+						aria-live='polite'
+						className='bg-muted/50 rounded-lg border px-4 py-3'
+					>
 						<p className='text-muted-foreground text-xs'>
 							К выплате
+							{periodError
+								? null
+								: ` · ${formatPeriod(period.from, period.to)}`}
 						</p>
 						<p className='text-2xl font-semibold tabular-nums'>
-							{formatMoney(teacher.due, currency)}
+							{isReady ? formatMoney(due, currency) : '—'}
 						</p>
-						{Number(teacher.dueBefore) > 0 ? (
+						<p className='text-muted-foreground mt-1 text-sm'>
+							{periodError
+								? 'Исправьте даты, чтобы посчитать сумму.'
+								: isCounting
+									? 'Считаем…'
+									: report.isError
+										? 'Не удалось посчитать сумму.'
+										: canPay
+											? pluralize(
+													row?.unpaidLessonsCount ??
+														0,
+													{
+														one: 'невыплаченное занятие',
+														few: 'невыплаченных занятия',
+														many: 'невыплаченных занятий'
+													}
+												)
+											: 'За эти даты платить не за что.'}
+						</p>
+						{!periodError && !isCounting && report.isError ? (
+							<Button
+								type='button'
+								variant='outline'
+								size='sm'
+								className='mt-2'
+								onClick={() => void report.refetch()}
+							>
+								Повторить
+							</Button>
+						) : null}
+						{Number(dueBefore) > 0 ? (
 							<p className='text-muted-foreground mt-1 text-sm'>
-								Ещё {formatMoney(teacher.dueBefore, currency)}{' '}
-								не выплачено за занятия до периода — чтобы
-								включить их, расширьте период.
+								Ещё {formatMoney(dueBefore, currency)} не
+								выплачено за занятия до периода — чтобы включить
+								их, выберите более раннюю дату начала.
 							</p>
 						) : null}
 					</div>
@@ -258,10 +383,15 @@ export function PayoutDialog({
 						>
 							Отмена
 						</Button>
-						<Button type='submit' disabled={createPayout.isPending}>
+						<Button
+							type='submit'
+							disabled={!canPay || createPayout.isPending}
+						>
 							{createPayout.isPending
 								? 'Сохранение…'
-								: `Выплатить ${formatMoney(teacher.due, currency)}`}
+								: canPay
+									? `Выплатить ${formatMoney(due, currency)}`
+									: 'Выплатить'}
 						</Button>
 					</DialogFooter>
 				</form>

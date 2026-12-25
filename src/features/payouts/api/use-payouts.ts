@@ -13,10 +13,14 @@ import {
 
 // orval не генерирует query-параметры, поэтому они передаются через axios,
 // а в ключ запроса добавляются вручную.
-export function usePayoutReport(params: PayoutReportQuery) {
+export function usePayoutReport(
+	params: PayoutReportQuery,
+	{ enabled = true }: { enabled?: boolean } = {}
+) {
 	return usePayoutsControllerGetReport({
 		query: {
 			queryKey: [...getPayoutsControllerGetReportQueryKey(), params],
+			enabled,
 			refetchOnMount: 'always'
 		},
 		request: { params }
