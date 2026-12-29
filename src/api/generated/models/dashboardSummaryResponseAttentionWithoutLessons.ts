@@ -12,7 +12,7 @@ import type { DashboardSummaryResponseAttentionWithoutLessonsStudentsItem } from
  */
 export type DashboardSummaryResponseAttentionWithoutLessons = {
 	/**
-	 * Active students with no upcoming lesson.
+	 * Active students with no upcoming lesson. Students on vacation excluded.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991
 	 */

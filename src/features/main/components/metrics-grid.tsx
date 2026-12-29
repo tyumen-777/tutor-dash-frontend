@@ -99,7 +99,7 @@ function getStudentsMetric({ students }: DashboardSummaryResponse): Metric {
 	return {
 		label: 'Занимаются',
 		value: String(attendingCount),
-		detail: `Были на занятии за 30 дней. Пришли: ${joinedCount}, ушли: ${leftCount}. В статусе «Активный» — ${activeCount}`,
+		detail: `Были на занятии за 30 дней без учёта каникул. Пришли: ${joinedCount}, ушли: ${leftCount}. В статусе «Активный» — ${activeCount}`,
 		delta: net ? `${net > 0 ? '+' : ''}${net}` : null,
 		trend: net < 0 ? 'down' : 'up',
 		tone: net < 0 ? 'warning' : 'good'
@@ -123,7 +123,7 @@ function getRenewalsMetric({ renewals }: DashboardSummaryResponse): Metric {
 	return {
 		label: 'Продления',
 		value: `${renewedCount} из ${endedCount}`,
-		detail: `${Math.round((renewedCount / endedCount) * 100)}% купили новый пакет за 14 дней или заранее. Пакеты, которые закончились ${period}`,
+		detail: `${Math.round((renewedCount / endedCount) * 100)}% купили новый пакет за 14 дней без учёта каникул или заранее. Пакеты, которые закончились ${period}`,
 		tone: renewedCount / endedCount < 0.5 ? 'warning' : 'good'
 	}
 }

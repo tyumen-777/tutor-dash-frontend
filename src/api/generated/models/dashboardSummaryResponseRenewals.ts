@@ -7,7 +7,7 @@
  */
 
 /**
- * Renewals for packages that ran out in a 30-day period ending 15 days ago, so everyone has had 14 days to renew. Paused students excluded.
+ * Renewals for packages that ran out in a 30-day period ending 15 days ago, so everyone has had 14 days to renew. Vacation days are not counted. Paused students excluded.
  */
 export type DashboardSummaryResponseRenewals = {
 	/** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */

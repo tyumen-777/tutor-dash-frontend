@@ -26,19 +26,19 @@ export type DashboardSummaryResponseStudents = {
 	 */
 	newCount: number
 	/**
-	 * Students who attended a lesson in the last 30 days, not archived or paused.
+	 * Students who attended a lesson in the last 30 days, not archived or paused. Vacation days are not counted.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991
 	 */
 	attendingCount: number
 	/**
-	 * Attending students whose first lesson was in the last 30 days.
+	 * Attending students whose first lesson was in the last 30 days. Vacation days are not counted.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991
 	 */
 	joinedCount: number
 	/**
-	 * Students who attended in the last 60 days but are archived now or have not attended for 30 days; paused excluded.
+	 * Students who attended in the last 60 days but are archived now or have not attended for 30 days; paused excluded. Vacation days are not counted.
 	 * @minimum -9007199254740991
 	 * @maximum 9007199254740991
 	 */

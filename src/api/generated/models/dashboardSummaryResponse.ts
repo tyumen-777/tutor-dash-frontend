@@ -43,7 +43,7 @@ export interface DashboardSummaryResponse {
 	 */
 	finance: DashboardSummaryResponseFinance
 	students: DashboardSummaryResponseStudents
-	/** Renewals for packages that ran out in a 30-day period ending 15 days ago, so everyone has had 14 days to renew. Paused students excluded. */
+	/** Renewals for packages that ran out in a 30-day period ending 15 days ago, so everyone has had 14 days to renew. Vacation days are not counted. Paused students excluded. */
 	renewals: DashboardSummaryResponseRenewals
 	lessons: DashboardSummaryResponseLessons
 	/** All lessons of today, earliest first. */
