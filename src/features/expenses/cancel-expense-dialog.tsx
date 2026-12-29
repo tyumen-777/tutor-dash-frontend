@@ -17,8 +17,8 @@ import { formatMoney } from '@/lib/format-money'
 
 import { useCancelExpense } from './api/use-expense-mutations'
 import {
-	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
+	getClosedPeriodMessage,
 	getCommonErrorMessage,
 	isClosedPeriodError,
 	parseApiError
@@ -63,7 +63,7 @@ export function CancelExpenseDialog({
 	const errorMessage = !apiError
 		? null
 		: isClosedPeriodError(apiError)
-			? CLOSED_PERIOD_MESSAGE
+			? getClosedPeriodMessage(apiError)
 			: apiError.status === 409
 				? 'Расход уже отменён.'
 				: (getCommonErrorMessage(apiError) ?? UNKNOWN_ERROR_MESSAGE)

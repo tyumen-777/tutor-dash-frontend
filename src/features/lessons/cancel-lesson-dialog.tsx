@@ -20,8 +20,8 @@ import { toSchoolTime } from '@/lib/school-time'
 
 import { useCancelLesson } from './api/use-lesson-mutations'
 import {
-	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
+	getClosedPeriodMessage,
 	getCommonErrorMessage,
 	isClosedPeriodError,
 	parseApiError
@@ -76,7 +76,7 @@ export function CancelLessonDialog({
 	const errorMessage = !apiError
 		? null
 		: isClosedPeriodError(apiError)
-			? CLOSED_PERIOD_MESSAGE
+			? getClosedPeriodMessage(apiError)
 			: apiError.status === 409
 				? planned
 					? 'Занятие уже отметили, перенесли или отменили.'

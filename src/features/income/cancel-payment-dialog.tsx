@@ -18,8 +18,8 @@ import { formatMoney } from '@/lib/format-money'
 import { useCancelPayment } from './api/use-payment-mutations'
 import { PAYMENT_HAS_REFUNDS_MESSAGE, formatLessons } from './payment-options'
 import {
-	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
+	getClosedPeriodMessage,
 	getCommonErrorMessage,
 	hasMessage,
 	isClosedPeriodError,
@@ -65,7 +65,7 @@ export function CancelPaymentDialog({
 	const errorMessage = !apiError
 		? null
 		: isClosedPeriodError(apiError)
-			? CLOSED_PERIOD_MESSAGE
+			? getClosedPeriodMessage(apiError)
 			: hasMessage(apiError, 'has refunds')
 				? PAYMENT_HAS_REFUNDS_MESSAGE
 				: apiError.status === 409 &&

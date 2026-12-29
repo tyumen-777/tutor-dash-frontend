@@ -55,8 +55,8 @@ import {
 	paymentMethodOptions
 } from './payment-options'
 import {
-	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
+	getClosedPeriodMessage,
 	getCommonErrorMessage,
 	hasMessage,
 	isClosedPeriodError,
@@ -312,7 +312,7 @@ export function PaymentFormDialog({
 			return
 		}
 		if (isClosedPeriodError(apiError)) {
-			setFormError(CLOSED_PERIOD_MESSAGE)
+			setFormError(getClosedPeriodMessage(apiError))
 			return
 		}
 		if (apiError.status === 404 || apiError.status === 409) {

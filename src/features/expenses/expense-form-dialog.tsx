@@ -49,8 +49,8 @@ import {
 } from './expense-form-schema'
 import { categoryOptions, editableStatusOptions } from './expense-options'
 import {
-	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
+	getClosedPeriodMessage,
 	getCommonErrorMessage,
 	hasMessage,
 	isClosedPeriodError,
@@ -168,7 +168,7 @@ export function ExpenseFormDialog({
 			return
 		}
 		if (isClosedPeriodError(apiError)) {
-			setFormError(CLOSED_PERIOD_MESSAGE)
+			setFormError(getClosedPeriodMessage(apiError))
 			return
 		}
 		if (apiError.status === 409 && hasMessage(apiError, 'Payout')) {

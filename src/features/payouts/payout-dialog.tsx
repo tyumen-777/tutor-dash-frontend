@@ -31,8 +31,8 @@ import { schoolNow } from '@/lib/school-time'
 
 import { useCreatePayout, usePayoutReport } from './api/use-payouts'
 import {
-	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
+	getClosedPeriodMessage,
 	getCommonErrorMessage,
 	hasMessage,
 	isClosedPeriodError,
@@ -125,7 +125,7 @@ export function PayoutDialog({
 			return
 		}
 		if (isClosedPeriodError(apiError)) {
-			setFormError(CLOSED_PERIOD_MESSAGE)
+			setFormError(getClosedPeriodMessage(apiError))
 			return
 		}
 		if (apiError.status === 409) {

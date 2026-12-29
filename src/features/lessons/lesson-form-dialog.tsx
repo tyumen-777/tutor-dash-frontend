@@ -76,8 +76,8 @@ import {
 	formatPayShare
 } from './missed-pay'
 import {
-	CLOSED_PERIOD_MESSAGE,
 	UNKNOWN_ERROR_MESSAGE,
+	getClosedPeriodMessage,
 	getCommonErrorMessage,
 	hasMessage,
 	isClosedPeriodError,
@@ -387,7 +387,7 @@ export function LessonFormDialog({
 		const apiError = parseApiError(error)
 
 		if (isClosedPeriodError(apiError)) {
-			setFormError(CLOSED_PERIOD_MESSAGE)
+			setFormError(getClosedPeriodMessage(apiError))
 			return
 		}
 		if (
