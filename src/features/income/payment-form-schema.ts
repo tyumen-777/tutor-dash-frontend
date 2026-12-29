@@ -84,7 +84,8 @@ export function getEditDefaultValues(
 }
 
 export function toCreatePaymentRequest(
-	values: PaymentFormValues
+	values: PaymentFormValues,
+	idempotencyKey: string
 ): CreatePaymentRequest {
 	return {
 		studentId: values.studentId,
@@ -93,7 +94,8 @@ export function toCreatePaymentRequest(
 		lessonDuration: values.lessonDuration,
 		paidOn: values.paidOn,
 		method: values.method,
-		comment: values.comment || undefined
+		comment: values.comment || undefined,
+		idempotencyKey
 	}
 }
 

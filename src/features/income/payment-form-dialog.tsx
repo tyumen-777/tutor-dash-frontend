@@ -132,6 +132,9 @@ export function PaymentFormDialog({
 	const updatePayment = useUpdatePayment()
 	const mutation = isEdit ? updatePayment : createPayment
 	const [formError, setFormError] = useState<string | null>(null)
+	// Один ключ на все отправки, пока форма открыта: если ответ потерялся,
+	// повтор вернёт уже созданную оплату, а не создаст вторую
+	const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null)
 
 	// Пересобираем форму при каждом открытии: диалог переиспользуется
 	// для разных оплат
@@ -250,6 +253,7 @@ export function PaymentFormDialog({
 		if (!nextOpen) {
 			mutation.reset()
 			setFormError(null)
+			setIdempotencyKey(null)
 		}
 	}
 
@@ -271,6 +275,21 @@ export function PaymentFormDialog({
 			form.setError('lessonsCount', {
 				message: 'Нельзя меньше, чем уже списано занятий'
 			})
+			return
+		}
+		if (hasMessage(apiError, 'already created')) {
+			setFormError(
+				'Эта оплата уже сохранена, но с другими данными. Закройте форму и проверьте её в списке оплат.'
+			)
+			return
+		}
+		if (
+			!isEdit &&
+			(apiError.status === undefined || apiError.status >= 500)
+		) {
+			setFormError(
+				'Сервер не ответил, но оплата могла сохраниться. Не закрывайте форму и нажмите «Внести оплату» ещё раз: дубля не будет.'
+			)
 			return
 		}
 		if (hasMessage(apiError, 'has refunds')) {
@@ -320,8 +339,12 @@ export function PaymentFormDialog({
 				{ onSuccess, onError: handleError }
 			)
 		} else {
+			const key = idempotencyKey ?? crypto.randomUUID()
+			setIdempotencyKey(key)
 			createPayment.mutate(
-				{ data: toCreatePaymentRequest(values) },
+				{
+					data: toCreatePaymentRequest(values, key)
+				},
 				{ onSuccess, onError: handleError }
 			)
 		}

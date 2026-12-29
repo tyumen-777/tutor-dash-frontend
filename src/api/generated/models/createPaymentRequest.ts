@@ -47,4 +47,9 @@ export interface CreatePaymentRequest {
 	 * @maxLength 2000
 	 */
 	comment?: string
+	/**
+	 * Client-generated key of this payment attempt. Repeating the request with the same key and data returns the payment already created instead of a new one.
+	 * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+	 */
+	idempotencyKey?: string
 }

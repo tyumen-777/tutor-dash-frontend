@@ -5,7 +5,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getDashboardControllerGetSummaryQueryKey } from '@/api/generated/dashboard/dashboard'
 import { getFinanceLogsControllerListLogsQueryKey } from '@/api/generated/finance-logs/finance-logs'
 import { getLessonsControllerListLessonsQueryKey } from '@/api/generated/lessons/lessons'
-import type { PaymentResponse } from '@/api/generated/models'
 import {
 	getPaymentsControllerListPaymentsQueryKey,
 	usePaymentsControllerCancelPayment,
@@ -27,7 +26,7 @@ import {
 function usePaymentCache() {
 	const queryClient = useQueryClient()
 
-	return (payment: PaymentResponse) =>
+	return (payment: { student: { id: string } }) =>
 		Promise.all(
 			[
 				getPaymentsControllerListPaymentsQueryKey(),
@@ -48,7 +47,14 @@ export function useCreatePayment() {
 	const refresh = usePaymentCache()
 
 	return usePaymentsControllerCreatePayment({
-		mutation: { onSuccess: refresh }
+		mutation: {
+			onSuccess: refresh,
+			// Без ответа сервера оплата могла сохраниться: обновляем списки,
+			// чтобы её было видно и после закрытия формы
+			onError: (_error, { data }) => {
+				void refresh({ student: { id: data.studentId } })
+			}
+		}
 	})
 }
 
