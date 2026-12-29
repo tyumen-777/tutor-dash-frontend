@@ -9,8 +9,8 @@ import {
 	usePeriodLocksControllerReopenPeriod
 } from '@/api/generated/period-locks/period-locks'
 
-export function usePeriodLocks() {
-	return usePeriodLocksControllerListPeriodLocks()
+export function usePeriodLocks({ enabled = true } = {}) {
+	return usePeriodLocksControllerListPeriodLocks({ query: { enabled } })
 }
 
 function usePeriodLockCache() {

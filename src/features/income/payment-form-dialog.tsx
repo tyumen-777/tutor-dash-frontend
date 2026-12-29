@@ -44,6 +44,7 @@ import {
 	createPaymentFormSchema,
 	getCreateDefaultValues,
 	getEditDefaultValues,
+	isInClosedMonth,
 	toCreatePaymentRequest,
 	toUpdatePaymentRequest
 } from './payment-form-schema'
@@ -71,6 +72,7 @@ import {
 	FALLBACK_LESSON_DURATIONS,
 	getLessonDurationOptions
 } from '@/features/lessons/lesson-options'
+import { usePeriodLocks } from '@/features/period-locks/api/use-period-locks'
 import { useOrganizationSettings } from '@/features/settings/api/use-organization-settings'
 import { getStudentFullName } from '@/features/students/format'
 import { StudentCombobox } from '@/features/students/student-combobox'
@@ -109,12 +111,18 @@ export function PaymentFormDialog({
 	const isEdit = !!payment
 	const timezone = useSchoolTimezone()
 	const today = schoolNow(timezone).format('YYYY-MM-DD')
-	// Прошлые месяцы закрыты: при правке дату можно двигать только внутри
-	// текущего месяца, а оплату из закрытого месяца — не переносить вовсе
-	const monthStart = `${today.slice(0, 7)}-01`
 	// Возврат посчитан по цене занятия и дате оплаты: пока он есть, их не меняют
 	const hasRefunds = isEdit && payment.refunds.length > 0
-	const dateLocked = hasRefunds || (isEdit && payment.paidOn < monthStart)
+	// Месяцы закрывают вручную: дату оплаты из закрытого месяца не меняют.
+	// Если список не загрузился, поле открыто — закрытый месяц проверит сервер
+	const periodLocks = usePeriodLocks({ enabled: open && isEdit })
+	const closedMonths = useMemo(
+		() => periodLocks.data?.items.map(lock => lock.month) ?? [],
+		[periodLocks.data]
+	)
+	const monthClosed = isEdit && isInClosedMonth(payment.paidOn, closedMonths)
+	const dateLocked =
+		hasRefunds || monthClosed || (isEdit && periodLocks.isPending)
 	const defaultValues = useMemo(
 		() =>
 			payment
@@ -122,7 +130,14 @@ export function PaymentFormDialog({
 				: getCreateDefaultValues(timezone, fixedStudentId),
 		[payment, fixedStudentId, timezone]
 	)
-	const schema = useMemo(() => createPaymentFormSchema(timezone), [timezone])
+	const schema = useMemo(
+		() =>
+			createPaymentFormSchema(
+				timezone,
+				payment && { paidOn: payment.paidOn, closedMonths }
+			),
+		[timezone, payment, closedMonths]
+	)
 	const form = useForm<PaymentFormValues>({
 		resolver: zodResolver(schema),
 		defaultValues,
@@ -629,18 +644,13 @@ export function PaymentFormDialog({
 												id={field.name}
 												type='date'
 												max={today}
-												min={
-													isEdit
-														? monthStart
-														: undefined
-												}
 												disabled={dateLocked}
 												aria-invalid={
 													fieldState.invalid
 												}
 												className='h-10'
 											/>
-											{dateLocked && !hasRefunds ? (
+											{monthClosed && !hasRefunds ? (
 												<FieldDescription>
 													Месяц закрыт — дату изменить
 													нельзя

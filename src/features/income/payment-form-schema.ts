@@ -42,13 +42,33 @@ export const paymentFormSchema = z.object({
 	comment: z.string().trim().max(2000, 'Не более 2000 символов')
 })
 
-/** Будущее отсчитывается от сегодняшнего дня школы, а не браузера. */
-export function createPaymentFormSchema(timezone: string) {
+/** Закрыт ли месяц даты YYYY-MM-DD; closedMonths — в виде YYYY-MM. */
+export function isInClosedMonth(date: string, closedMonths: string[]) {
+	return closedMonths.includes(date.slice(0, 7))
+}
+
+/**
+ * Будущее отсчитывается от сегодняшнего дня школы, а не браузера.
+ * При правке дату нельзя перенести в закрытый месяц, но прежняя дата
+ * допустима: в закрытом месяце можно поправить комментарий.
+ */
+export function createPaymentFormSchema(
+	timezone: string,
+	edit?: { paidOn: string; closedMonths: string[] }
+) {
 	return paymentFormSchema.extend({
-		paidOn: paymentFormSchema.shape.paidOn.refine(
-			value => value <= schoolNow(timezone).format('YYYY-MM-DD'),
-			'Дата не может быть в будущем'
-		)
+		paidOn: paymentFormSchema.shape.paidOn
+			.refine(
+				value => value <= schoolNow(timezone).format('YYYY-MM-DD'),
+				'Дата не может быть в будущем'
+			)
+			.refine(
+				value =>
+					!edit ||
+					value === edit.paidOn ||
+					!isInClosedMonth(value, edit.closedMonths),
+				'Этот месяц закрыт — выберите другую дату'
+			)
 	})
 }
 
